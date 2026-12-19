@@ -13,8 +13,6 @@
 }
 
 @theme inline {
-  --color-background: var(--stone-bg);
-  --color-foreground: var(--ink);
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
 }
@@ -62,5 +60,193 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================================================
+   Dashboard admin: token tema dari template DropX Admin (DataDropX),
+   palet disesuaikan ke AgroSawit. Kelas token (bg-card, text-primary, ...)
+   hanya dipakai di dashboard dan login, jadi landing tidak terpengaruh.
+   ========================================================================== */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-50: #eaf4ec;
+  --color-primary-100: #d3e8d8;
+  --color-primary-200: #a8d1b2;
+  --color-primary-500: #0f6a2e;
+  --color-primary-600: #0b5424;
+  --color-primary-700: #094620;
+  --color-primary-900: #052a13;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-brand: var(--brand);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-gold: var(--gold);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  --shadow-card: 0 1px 3px 0 rgb(20 22 18 / 0.06), 0 1px 2px -1px rgb(20 22 18 / 0.05);
+  --shadow-dropdown: 0 8px 24px -6px rgb(20 22 18 / 0.16), 0 2px 6px -2px rgb(20 22 18 / 0.06);
+  --shadow-modal: 0 24px 48px -12px rgb(20 22 18 / 0.28);
+
+  --animate-fade-in: fade-in 0.4s ease-out;
+  --animate-fade-in-up: fade-in-up 0.4s ease-out;
+}
+
+/* Kontras teks terhadap kartu: muted 6,7:1, primary 6,5:1, status >= 5,2:1 */
+:root {
+  --background: #eeeee9;
+  --foreground: #141612;
+  --muted: #f3f3ef;
+  --muted-foreground: #585b53;
+  --card: #fbfbf8;
+  --card-foreground: #141612;
+  --border: #dcddd5;
+  --input: #d3d4cc;
+  --ring: #0f6a2e;
+  --accent: #eeefe9;
+  --accent-foreground: #141612;
+  --primary: #0f6a2e;
+  --primary-foreground: #ffffff;
+  --destructive: #b42318;
+  --success: #16743a;
+  --brand: #8a5a00;
+  --warning: #9a5b00;
+  --info: #2b5aa6;
+  --gold: #f5a623;
+
+  /* Seri grafik: hijau sawit, emas panen, biru, merah (tervalidasi CVD) */
+  --chart-1: #0f6a2e;
+  --chart-2: #d4901a;
+  --chart-3: #2b5aa6;
+  --chart-4: #b42318;
+  --chart-muted: #a3a69c;
+  --chart-gap: #fbfbf8;
+
+  --sidebar: #fbfbf8;
+  --sidebar-foreground: #3d403a;
+  --sidebar-accent: #eeefe9;
+  --sidebar-border: #dcddd5;
+}
+
+.dark {
+  --background: #0c0d0b;
+  --foreground: #eeefea;
+  --muted: #1d201b;
+  --muted-foreground: #a4a89d;
+  --card: #161814;
+  --card-foreground: #eeefea;
+  --border: #2b2e27;
+  --input: #363a32;
+  --ring: #4fb874;
+  --accent: #1d201b;
+  --accent-foreground: #eeefea;
+  --primary: #4fb874;
+  --primary-foreground: #0c0d0b;
+  --destructive: #f07a6e;
+  --success: #5cc283;
+  --brand: #f0b44c;
+  --warning: #f0b44c;
+  --info: #7fa6e8;
+  --gold: #f0b44c;
+
+  --chart-1: #2f8f50;
+  --chart-2: #c98a1c;
+  --chart-3: #5a82cc;
+  --chart-4: #d65347;
+  --chart-muted: #5d6157;
+  --chart-gap: #161814;
+
+  --sidebar: #111310;
+  --sidebar-foreground: #c9ccc2;
+  --sidebar-accent: #1d201b;
+  --sidebar-border: #2b2e27;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.admin-shell,
+.admin-shell * {
+  border-color: var(--border);
+}
+
+.admin-shell {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.admin-shell input[type="checkbox"],
+.admin-shell input[type="radio"] {
+  accent-color: var(--primary);
+}
+
+.admin-shell ::-webkit-scrollbar { width: 6px; height: 6px; }
+.admin-shell ::-webkit-scrollbar-track { background: transparent; }
+.admin-shell ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.admin-shell ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+
+/* Kartu KPI bergradasi (pola GradientCard template) dengan warna AgroSawit;
+   teks putih di atas semua gradasi >= 5,4:1 */
+.gradient-primary { background: linear-gradient(135deg, #0f6a2e 0%, #0b5424 100%); }
+.gradient-olive { background: linear-gradient(135deg, #4e6427 0%, #384a1b 100%); }
+.gradient-gold { background: linear-gradient(135deg, #9a5b00 0%, #7a4500 100%); }
+.gradient-danger { background: linear-gradient(135deg, #b42318 0%, #8f1c12 100%); }
+.gradient-info { background: linear-gradient(135deg, #2b5aa6 0%, #1f4785 100%); }
+
+@layer components {
+  .data-table thead th {
+    font-size: var(--text-2xs);
+    line-height: var(--text-2xs--line-height);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .data-table tbody tr {
+    transition: background-color 150ms ease;
+  }
+  .data-table tbody tr:last-child {
+    border-bottom-width: 0;
   }
 }

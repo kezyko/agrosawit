@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { AppThemeProvider } from "@/components/admin/theme-provider";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-display",
@@ -32,6 +33,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
+      // next-themes menambah kelas tema pada <html> di halaman admin
+      suppressHydrationWarning
       className={`${plusJakarta.variable} ${dmSans.variable} scroll-smooth antialiased`}
     >
       <body className="min-h-screen bg-[#E4E5DF] font-sans text-[#111210] selection:bg-[#0F6A2E] selection:text-white">
@@ -41,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Lewati ke konten utama
         </a>
-        {children}
+        <AppThemeProvider>{children}</AppThemeProvider>
       </body>
     </html>
   );

@@ -1,0 +1,121 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { ClipboardCheck, Clock, Plus, Target } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import { listWarehouses } from "@/lib/data";
+import { pagedOpnames } from "@/lib/lists";
+import { countActive, dateParam, enumParam, paging, selectedWarehouse, str } from "@/lib/params";
+import { desimal, num, tanggalJam } from "@/lib/format";
+import { opnameAccuracy } from "@/lib/rules";
+import { verifyOpname } from "../actions";
+import { buttonVariants } from "@/components/admin/ui/button";
+import { ActionForm, Submit } from "@/components/dashboard/ActionForm";
+import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { Card, Empty, Kpi, PageHeader, StatusBadge, Table } from "@/components/dashboard/ui";
+import { FilterForm } from "@/components/dashboard/Filters";
+import { DateField, PerPageField, SelectField } from "@/components/dashboard/FilterFields";
+import { WarehouseSelect } from "@/components/dashboard/WarehouseSelect";
+import { Pagination } from "@/components/dashboard/Pagination";
+import { Flash } from "@/components/dashboard/Flash";
+
+const FILTER_KEYS = ["gudang", "status", "selisih", "dari", "sampai"];
+
+async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
+  const user = await requireUser();
+  const sp = await searchParams;
+  const warehouseId = selectedWarehouse(user, sp);
+  const canVerify = user.role !== "PENGELOLA";
+  const pg = paging(sp);
+  const [{ rows, total, pending }, warehouses] = await Promise.all([
+    pagedOpnames(
+      {
+        warehouseId,
+        status: enumParam(sp, "status", ["menunggu", "terverifikasi"] as const),
+        selisih: str(sp, "selisih") === "ya",
+        from: dateParam(sp, "dari"),
+        to: dateParam(sp, "sampai", true),
+      },
+      pg,
+    ),
+    canVerify ? listWarehouses() : Promise.resolve([]),
+  ]);
+  const avgAcc = rows.length ? rows.reduce((s, o) => s + opnameAccuracy(o.systemBags, o.physicalBags), 0) / rows.length : 100;
+
+  return (
+    <>
+      <PageHeader
+        title="Stock opname"
+        description="Hitung fisik karung lalu kirim. Selisih baru memengaruhi stok setelah diverifikasi auditor."
+        actions={
+          <Link href="/dashboard/opname/baru" className={buttonVariants()}>
+            <Plus className="h-4 w-4" aria-hidden /> Input opname
+          </Link>
+        }
+      />
+      <Flash sp={sp} />
+
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <Kpi icon={<Clock className="h-4 w-4" />} label="Menunggu verifikasi" value={num(pending)} tone={pending ? "warn" : "good"} sub="opname belum diperiksa auditor" />
+        <Kpi icon={<ClipboardCheck className="h-4 w-4" />} tone="info" label="Opname sesuai filter" value={num(total)} />
+        <Kpi icon={<Target className="h-4 w-4" />} label="Rata-rata akurasi (halaman ini)" value={`${desimal(avgAcc)}%`} tone={avgAcc >= 99 ? "good" : "warn"} />
+      </div>
+
+      <FilterForm active={countActive(sp, canVerify ? FILTER_KEYS : FILTER_KEYS.slice(1))} resetHref="/dashboard/opname">
+        {canVerify ? <WarehouseSelect warehouses={warehouses} value={warehouseId} /> : null}
+        <SelectField name="status" label="Status" value={str(sp, "status")} options={[{ value: "menunggu", label: "Menunggu verifikasi" }, { value: "terverifikasi", label: "Terverifikasi" }]} />
+        <SelectField name="selisih" label="Selisih" value={str(sp, "selisih")} options={[{ value: "ya", label: "Hanya yang ada selisih" }]} />
+        <DateField name="dari" label="Dari tanggal" value={str(sp, "dari")} />
+        <DateField name="sampai" label="Sampai tanggal" value={str(sp, "sampai")} />
+        <PerPageField value={pg.perPage} />
+      </FilterForm>
+
+      <Card title="Riwayat opname">
+        {rows.length === 0 ? (
+          <Empty>Tidak ada opname pada filter ini.</Empty>
+        ) : (
+          <Table caption="Riwayat opname" head={["Waktu", "Gudang", "Sistem", "Fisik", "Selisih", "Akurasi", "Dihitung", "Catatan", "Status"]}>
+            {rows.map((o) => {
+              const diff = o.physicalBags - o.systemBags;
+              return (
+                <tr key={o.id}>
+                  <td className="whitespace-nowrap">{tanggalJam(o.countedAt)}</td>
+                  <td className="whitespace-nowrap">{o.warehouse.name}</td>
+                  <td className="tabular-nums">{num(o.systemBags)}</td>
+                  <td className="tabular-nums">{num(o.physicalBags)}</td>
+                  <td className={`font-semibold tabular-nums ${diff ? "text-destructive" : ""}`}>{diff > 0 ? "+" : ""}{num(diff)}</td>
+                  <td className="tabular-nums">{opnameAccuracy(o.systemBags, o.physicalBags)}%</td>
+                  <td className="whitespace-nowrap">{o.countedBy.name}</td>
+                  <td className="min-w-40 text-muted-foreground">
+                    {o.note ?? "-"}
+                    {o.photoPath ? <a className="ml-1 font-semibold text-primary hover:underline" href={`/api/berkas/${o.photoPath}`} target="_blank" rel="noreferrer">Foto</a> : null}
+                  </td>
+                  <td className="whitespace-nowrap">
+                    {o.verifiedAt ? (
+                      <StatusBadge status="LUNAS" label={`Diverifikasi ${o.verifiedBy?.name ?? ""}`} />
+                    ) : canVerify ? (
+                      <ActionForm action={verifyOpname} redirectTo="/dashboard/opname" confirm={diff ? `Stok akan disesuaikan ${diff} karung. Lanjutkan?` : undefined}>
+                        <input type="hidden" name="id" value={o.id} />
+                        <Submit variant="secondary" size="sm">Verifikasi</Submit>
+                      </ActionForm>
+                    ) : (
+                      <StatusBadge status="MENUNGGU_VERIFIKASI" />
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </Table>
+        )}
+        <Pagination sp={sp} total={total} page={pg.page} perPage={pg.perPage} unit="opname" />
+      </Card>
+    </>
+  );
+}
+
+export default function Page(props: PageProps<"/dashboard/opname">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <OpnamePage {...props} />
+    </Suspense>
+  );
+}

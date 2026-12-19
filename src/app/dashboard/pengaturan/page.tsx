@@ -1,0 +1,147 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { Pencil } from "lucide-react";
+import { requireRole } from "@/lib/auth";
+import { listTiers, listWarehouses, listWeights } from "@/lib/data";
+import { countActive, enumParam, paging, str } from "@/lib/params";
+import { num, rupiah } from "@/lib/format";
+import { buttonVariants } from "@/components/admin/ui/button";
+import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { Card, Empty, PageHeader, Table } from "@/components/dashboard/ui";
+import { FilterForm, SearchField } from "@/components/dashboard/Filters";
+import { PerPageField, SelectField } from "@/components/dashboard/FilterFields";
+import { Pagination } from "@/components/dashboard/Pagination";
+import { Tabs } from "@/components/dashboard/Tabs";
+import { Flash } from "@/components/dashboard/Flash";
+
+const SCHEDULE = { HARIAN: "Harian", MINGGUAN: "Mingguan", OMZET: "Per capaian omzet" } as const;
+
+async function SettingsPage({ searchParams }: PageProps<"/dashboard/pengaturan">) {
+  await requireRole("SUPER_ADMIN");
+  const sp = await searchParams;
+  const tab = ({ jenjang: "jenjang", bobot: "bobot" } as const)[str(sp, "tab") ?? ""] ?? "gudang";
+
+  return (
+    <>
+      <PageHeader title="Pengaturan" description="Skema bagi hasil per gudang, jenjang penalti, dan bobot KPI peringkat." />
+      <Flash sp={sp} />
+      <Tabs
+        active={tab}
+        tabs={[
+          { key: "gudang", label: "Skema setoran gudang", href: "/dashboard/pengaturan" },
+          { key: "jenjang", label: "Jenjang penalti", href: "/dashboard/pengaturan?tab=jenjang" },
+          { key: "bobot", label: "Bobot KPI", href: "/dashboard/pengaturan?tab=bobot" },
+        ]}
+      />
+      {tab === "gudang" ? <WarehouseTab sp={sp} /> : null}
+      {tab === "jenjang" ? <TierTab /> : null}
+      {tab === "bobot" ? <WeightTab /> : null}
+    </>
+  );
+}
+
+async function WarehouseTab({ sp }: { sp: Awaited<PageProps<"/dashboard/pengaturan">["searchParams"]> }) {
+  const q = str(sp, "q")?.toLowerCase();
+  const mode = enumParam(sp, "skema", ["REALTIME", "TERMIN"] as const);
+  const pg = paging(sp);
+  const rows = (await listWarehouses()).filter(
+    (w) => (!q || `${w.name} ${w.region} ${w.code}`.toLowerCase().includes(q)) && (!mode || w.settlementMode === mode),
+  );
+  return (
+    <>
+      <FilterForm active={countActive(sp, ["q", "skema"])} resetHref="/dashboard/pengaturan">
+        <SearchField defaultValue={str(sp, "q")} placeholder="Nama gudang, kode, atau wilayah" />
+        <SelectField name="skema" label="Skema" value={mode} options={[{ value: "REALTIME", label: "Per transaksi" }, { value: "TERMIN", label: "Termin" }]} />
+        <PerPageField value={pg.perPage} />
+      </FilterForm>
+      <Card title="Skema setoran per gudang" description="Per transaksi: bagi hasil dihitung tiap penjualan lunas. Termin: disetor berkala.">
+        {rows.length === 0 ? (
+          <Empty>Tidak ada gudang yang cocok.</Empty>
+        ) : (
+          <Table caption="Skema setoran gudang" head={["Gudang", "Wilayah", "Kapasitas", "Skema", "Jadwal termin", "Porsi pusat", ""]}>
+            {rows.slice(pg.skip, pg.skip + pg.take).map((w) => (
+              <tr key={w.id}>
+                <td className="whitespace-nowrap font-semibold">{w.name}<span className="block font-mono text-xs font-normal text-muted-foreground">{w.code}</span></td>
+                <td className="whitespace-nowrap">{w.region}</td>
+                <td className="whitespace-nowrap tabular-nums">{num(w.capacityBags)} karung</td>
+                <td>{w.settlementMode === "TERMIN" ? "Termin" : "Per transaksi"}</td>
+                <td className="whitespace-nowrap">
+                  {w.terminSchedule ? SCHEDULE[w.terminSchedule] : "-"}
+                  {w.terminSchedule === "OMZET" && w.terminThreshold ? <span className="block text-xs text-muted-foreground">ambang {rupiah(w.terminThreshold)}</span> : null}
+                </td>
+                <td className="tabular-nums">{w.centralSharePct}%</td>
+                <td className="text-right">
+                  <Link href={`/dashboard/pengaturan/gudang/${w.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    <Pencil className="h-3.5 w-3.5" aria-hidden /> Ubah
+                  </Link>
+                </td>
+              </tr>
+            ))}
+          </Table>
+        )}
+        <Pagination sp={sp} total={rows.length} page={pg.page} perPage={pg.perPage} unit="gudang" />
+      </Card>
+    </>
+  );
+}
+
+async function TierTab() {
+  const tiers = await listTiers();
+  return (
+    <Card title="Jenjang penalti" description="Rentang capaian tidak boleh tumpang tindih.">
+      <Table caption="Jenjang penalti" head={["Capaian", "Jenjang", "Denda tetap", "Potong bagi hasil", "Eskalasi", ""]}>
+        {tiers.map((t) => (
+          <tr key={t.id}>
+            <td className="whitespace-nowrap tabular-nums">{t.minPct}–{t.maxPct}%</td>
+            <td className="whitespace-nowrap font-semibold">{t.label}</td>
+            <td className="whitespace-nowrap tabular-nums">{t.fineAmount ? rupiah(t.fineAmount) : "-"}</td>
+            <td className="tabular-nums">{t.shareCutPct ? `${t.shareCutPct}%` : "-"}</td>
+            <td>{t.escalate ? "Ya" : "-"}</td>
+            <td className="text-right">
+              <Link href={`/dashboard/pengaturan/jenjang/${t.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <Pencil className="h-3.5 w-3.5" aria-hidden /> Ubah
+              </Link>
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </Card>
+  );
+}
+
+async function WeightTab() {
+  const weights = await listWeights();
+  return (
+    <Card
+      title="Bobot KPI peringkat"
+      description="Skor komposit = jumlah skor tiap KPI × bobotnya. Total bobot 100."
+      actions={
+        <Link href="/dashboard/pengaturan/bobot" className={buttonVariants({ size: "sm" })}>
+          <Pencil className="h-3.5 w-3.5" aria-hidden /> Ubah bobot
+        </Link>
+      }
+    >
+      <ul className="space-y-4">
+        {weights.map((w) => (
+          <li key={w.key}>
+            <div className="mb-1.5 flex justify-between text-sm">
+              <span>{w.label}</span>
+              <span className="font-semibold tabular-nums">{w.weight}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${w.weight}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+export default function Page(props: PageProps<"/dashboard/pengaturan">) {
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <SettingsPage {...props} />
+    </Suspense>
+  );
+}

@@ -42,3 +42,11 @@ next-env.d.ts
 
 # local agent skills
 /.agents/
+
+# prisma client hasil generate
+/src/generated/
+
+# unggahan bukti (foto/transfer)
+/storage/
+
+!.env.example

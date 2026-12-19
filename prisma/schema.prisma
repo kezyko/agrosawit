@@ -1,0 +1,333 @@
+// Skema database Dashboard Gudang Pupuk AgroSawit.
+// Satuan stok terkecil selalu karung; tonase dihitung dari Product.bagWeightKg.
+// Uang disimpan dalam rupiah utuh (Int), tanpa desimal.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  SUPER_ADMIN
+  AUDITOR
+  PENGELOLA
+}
+
+enum SettlementMode {
+  REALTIME // bagi hasil dipotong tiap penjualan lunas
+  TERMIN // disetor berkala sesuai jadwal
+}
+
+enum TerminSchedule {
+  HARIAN
+  MINGGUAN
+  OMZET // setor tiap omzet mencapai ambang tertentu
+}
+
+enum BagCondition {
+  BAIK
+  RUSAK
+  KURANG_BERAT
+}
+
+enum MovementType {
+  MASUK
+  KELUAR
+  RETUR
+  OPNAME
+}
+
+enum SettlementStatus {
+  BELUM_JATUH_TEMPO
+  MENUNGGU_VERIFIKASI
+  LUNAS
+  TERLAMBAT
+}
+
+enum PenaltyStatus {
+  AKTIF
+  DIBATALKAN
+}
+
+enum DecisionType {
+  PERTAHANKAN
+  GANTI_PENGELOLA
+  RELOKASI_STOK
+}
+
+enum DecisionStatus {
+  DIAJUKAN
+  DISETUJUI
+  DITOLAK
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String     @db.VarChar(120)
+  email        String     @unique @db.VarChar(160)
+  passwordHash String     @db.VarChar(100)
+  role         Role
+  warehouseId  Int?
+  warehouse    Warehouse? @relation(fields: [warehouseId], references: [id])
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+
+  movements        StockMovement[]
+  opnames          StockOpname[]       @relation("OpnameCounter")
+  opnamesVerified  StockOpname[]       @relation("OpnameVerifier")
+  settlementsPaid  Settlement[]        @relation("SettlementUploader")
+  settlementsCheck Settlement[]        @relation("SettlementVerifier")
+  penaltyOverrides Penalty[]
+  auditNotes       AuditNote[]
+  decisionsAsked   TakeoverDecision[]  @relation("DecisionRequester")
+  decisionsSigned  TakeoverDecision[]  @relation("DecisionApprover")
+
+  @@index([warehouseId])
+}
+
+model Warehouse {
+  id               Int             @id @default(autoincrement())
+  code             String          @unique @db.VarChar(20)
+  name             String          @db.VarChar(120)
+  region           String          @db.VarChar(80)
+  address          String          @db.VarChar(255)
+  capacityBags     Int
+  // rata-rata permintaan pasar wilayah per bulan, dalam karung
+  marketDemandBags Int
+  settlementMode   SettlementMode  @default(REALTIME)
+  terminSchedule   TerminSchedule?
+  // ambang omzet untuk termin OMZET, rupiah
+  terminThreshold  Int?
+  // porsi pusat dari omzet lunas, persen (contoh 30 = 30%)
+  centralSharePct  Int             @default(30)
+  createdAt        DateTime        @default(now())
+
+  users       User[]
+  batches     Batch[]
+  movements   StockMovement[]
+  sales       Sale[]
+  opnames     StockOpname[]
+  settlements Settlement[]
+  targets     MonthlyTarget[]
+  penalties   Penalty[]
+  auditNotes  AuditNote[]
+  decisions   TakeoverDecision[]
+}
+
+model Product {
+  id            Int     @id @default(autoincrement())
+  code          String  @unique @db.VarChar(20)
+  name          String  @db.VarChar(80)
+  bagWeightKg   Int
+  pricePerBag   Int
+  // batas stok minimum per gudang, karung
+  lowStockBags  Int
+  // hari sebelum batch dianggap mengendap
+  agingDays     Int     @default(90)
+
+  batches   Batch[]
+  movements StockMovement[]
+  saleItems SaleItem[]
+}
+
+// Lot/tumpukan karung dengan kode unik yang dicetak sebagai QR.
+model Batch {
+  id          Int          @id @default(autoincrement())
+  code        String       @unique @db.VarChar(40)
+  warehouseId Int
+  warehouse   Warehouse    @relation(fields: [warehouseId], references: [id])
+  productId   Int
+  product     Product      @relation(fields: [productId], references: [id])
+  source      String       @db.VarChar(120)
+  receivedAt  DateTime
+  initialBags Int
+  currentBags Int
+  condition   BagCondition @default(BAIK)
+
+  movements StockMovement[]
+  saleItems SaleItem[]
+
+  @@index([warehouseId, productId])
+}
+
+model StockMovement {
+  id          Int          @id @default(autoincrement())
+  type        MovementType
+  warehouseId Int
+  warehouse   Warehouse    @relation(fields: [warehouseId], references: [id])
+  batchId     Int
+  batch       Batch        @relation(fields: [batchId], references: [id])
+  productId   Int
+  product     Product      @relation(fields: [productId], references: [id])
+  // positif menambah stok, negatif mengurangi
+  bagsDelta   Int
+  condition   BagCondition @default(BAIK)
+  note        String?      @db.VarChar(255)
+  photoPath   String?      @db.VarChar(255)
+  saleId      Int?
+  sale        Sale?        @relation(fields: [saleId], references: [id])
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id])
+  createdAt   DateTime     @default(now())
+
+  @@index([warehouseId, createdAt])
+}
+
+model Sale {
+  id          Int       @id @default(autoincrement())
+  invoiceNo   String    @unique @db.VarChar(40)
+  warehouseId Int
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  buyer       String    @db.VarChar(120)
+  soldAt      DateTime
+  totalBags   Int
+  amount      Int
+  paidAt      DateTime?
+
+  items       SaleItem[]
+  movements   StockMovement[]
+  settlement  Settlement?
+
+  @@index([warehouseId, soldAt])
+}
+
+model SaleItem {
+  id        Int     @id @default(autoincrement())
+  saleId    Int
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  batchId   Int
+  batch     Batch   @relation(fields: [batchId], references: [id])
+  bags      Int
+  unitPrice Int
+}
+
+model StockOpname {
+  id           Int       @id @default(autoincrement())
+  warehouseId  Int
+  warehouse    Warehouse @relation(fields: [warehouseId], references: [id])
+  countedAt    DateTime
+  systemBags   Int
+  physicalBags Int
+  note         String?   @db.VarChar(255)
+  photoPath    String?   @db.VarChar(255)
+  countedById  Int
+  countedBy    User      @relation("OpnameCounter", fields: [countedById], references: [id])
+  verifiedById Int?
+  verifiedBy   User?     @relation("OpnameVerifier", fields: [verifiedById], references: [id])
+  verifiedAt   DateTime?
+
+  @@index([warehouseId, countedAt])
+}
+
+// Kewajiban setor bagi hasil pusat. Mode REALTIME: satu baris per penjualan lunas.
+// Mode TERMIN: satu baris per periode jadwal.
+model Settlement {
+  id               Int              @id @default(autoincrement())
+  warehouseId      Int
+  warehouse        Warehouse        @relation(fields: [warehouseId], references: [id])
+  saleId           Int?             @unique
+  sale             Sale?            @relation(fields: [saleId], references: [id])
+  periodStart      DateTime
+  periodEnd        DateTime
+  dueDate          DateTime
+  grossRevenue     Int
+  centralShare     Int
+  penaltyAmount    Int              @default(0)
+  amountDue        Int
+  status           SettlementStatus @default(BELUM_JATUH_TEMPO)
+  proofPath        String?          @db.VarChar(255)
+  paidAt           DateTime?
+  paidById         Int?
+  paidBy           User?            @relation("SettlementUploader", fields: [paidById], references: [id])
+  verifiedById     Int?
+  verifiedBy       User?            @relation("SettlementVerifier", fields: [verifiedById], references: [id])
+  verifiedAt       DateTime?
+
+  penalties Penalty[]
+
+  @@index([warehouseId, dueDate])
+}
+
+model MonthlyTarget {
+  id            Int       @id @default(autoincrement())
+  warehouseId   Int
+  warehouse     Warehouse @relation(fields: [warehouseId], references: [id])
+  // format YYYY-MM
+  month         String    @db.Char(7)
+  targetBags    Int
+  targetRevenue Int
+
+  @@unique([warehouseId, month])
+}
+
+// Jenjang penalti yang bisa diatur Super Admin.
+model PenaltyTier {
+  id          Int     @id @default(autoincrement())
+  label       String  @db.VarChar(40)
+  minPct      Int
+  maxPct      Int
+  fineAmount  Int
+  // potongan porsi bagi hasil pengelola bulan berikutnya, persen
+  shareCutPct Int
+  escalate    Boolean @default(false)
+}
+
+model Penalty {
+  id             Int           @id @default(autoincrement())
+  warehouseId    Int
+  warehouse      Warehouse     @relation(fields: [warehouseId], references: [id])
+  month          String        @db.Char(7)
+  achievementPct Int
+  tierLabel      String        @db.VarChar(40)
+  fineAmount     Int
+  shareCutAmount Int
+  totalAmount    Int
+  escalate       Boolean       @default(false)
+  status         PenaltyStatus @default(AKTIF)
+  overrideReason String?       @db.VarChar(255)
+  overrideById   Int?
+  overrideBy     User?         @relation(fields: [overrideById], references: [id])
+  settlementId   Int?
+  settlement     Settlement?   @relation(fields: [settlementId], references: [id])
+  createdAt      DateTime      @default(now())
+
+  @@unique([warehouseId, month])
+}
+
+// Bobot KPI skor komposit, total sebaiknya 100.
+model KpiWeight {
+  key    String @id @db.VarChar(30)
+  label  String @db.VarChar(80)
+  weight Int
+}
+
+model AuditNote {
+  id          Int       @id @default(autoincrement())
+  warehouseId Int
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
+  authorId    Int
+  author      User      @relation(fields: [authorId], references: [id])
+  note        String    @db.Text
+  createdAt   DateTime  @default(now())
+}
+
+model TakeoverDecision {
+  id            Int            @id @default(autoincrement())
+  warehouseId   Int
+  warehouse     Warehouse      @relation(fields: [warehouseId], references: [id])
+  decision      DecisionType
+  reason        String         @db.Text
+  status        DecisionStatus @default(DIAJUKAN)
+  requestedById Int
+  requestedBy   User           @relation("DecisionRequester", fields: [requestedById], references: [id])
+  approvedById  Int?
+  approvedBy    User?          @relation("DecisionApprover", fields: [approvedById], references: [id])
+  decidedAt     DateTime?
+  createdAt     DateTime       @default(now())
+}

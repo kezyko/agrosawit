@@ -46,10 +46,10 @@ export function Card({ title, description, children, className = "", actions }: 
   );
 }
 
-// Nada kartu dipetakan ke varian gradasi yang sama dengan kartu di Ringkasan
+// Nada kartu dipetakan ke varian gradasi yang sama dengan kartu di Dashboard
 const TONE_VARIANT = { neutral: "olive", good: "primary", warn: "gold", bad: "danger", info: "info" } as const;
 
-/** Kartu statistik: gradasi yang sama dengan kartu Ringkasan agar seragam di semua menu. */
+/** Kartu statistik: gradasi yang sama dengan kartu Dashboard agar seragam di semua menu. */
 export function Kpi({ label, value, sub, tone = "neutral", icon }: { label: string; value: string; sub?: ReactNode; tone?: keyof typeof TONE_VARIANT; icon?: ReactNode }) {
   return <GradientCard title={label} value={value} sub={sub} icon={icon} variant={TONE_VARIANT[tone]} />;
 }

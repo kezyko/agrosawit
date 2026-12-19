@@ -127,7 +127,7 @@ export async function listOpnames(warehouseId?: number) {
   });
 }
 
-// ---------- Ringkasan ----------
+// ---------- Dashboard ----------
 
 export async function overview(warehouseId?: number) {
   const today = new Date();

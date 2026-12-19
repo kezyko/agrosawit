@@ -32,7 +32,7 @@ export function Sidebar() {
         )}
       >
         <div className="flex h-[68px] items-center justify-between border-b border-sidebar-border px-4">
-          <Link href="/dashboard" aria-label="Ringkasan dashboard" onClick={closeMobile} className={cn(isCollapsed && "mx-auto")}>
+          <Link href="/dashboard" aria-label="Dashboard" onClick={closeMobile} className={cn(isCollapsed && "mx-auto")}>
             <LogoMark showWordmark={!isCollapsed} />
           </Link>
           <button onClick={closeMobile} className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground lg:hidden" aria-label="Tutup menu">

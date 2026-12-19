@@ -1,6 +1,11 @@
 "use client";
 
 import {
+  Cell,
+  ComposedChart,
+  Line,
+  Pie,
+  PieChart,
   Legend,
   PolarAngleAxis,
   PolarGrid,
@@ -153,6 +158,151 @@ export function KpiRadar({ data }: { data: { kpi: string; gudang: number; rata: 
           />
         </RadarChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+const TIP_STYLE = {
+  contentStyle: { backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 },
+  labelStyle: { color: "var(--foreground)", fontWeight: 600 },
+  itemStyle: { color: "var(--foreground)" },
+};
+
+function LegendRow({ items }: { items: { label: string; color: string; dashed?: boolean }[] }) {
+  return (
+    <ul className="mb-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
+      {items.map((i) => (
+        <li key={i.label} className="flex items-center gap-2">
+          {i.dashed ? (
+            <span className="h-0 w-4 border-t-2 border-dashed" style={{ borderColor: i.color }} aria-hidden />
+          ) : (
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: i.color }} aria-hidden />
+          )}
+          {i.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const monthShort = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString("id-ID", { month: "short" });
+
+/** Karung terjual per bulan dibanding total target karung. */
+export function SalesTargetChart({ data }: { data: { month: string; bags: number; target: number }[] }) {
+  return (
+    <div>
+      <LegendRow items={[{ label: "Karung terjual", color: C.green }, { label: "Target", color: "var(--foreground)", dashed: true }]} />
+      <div className="h-64 w-full">
+        <ResponsiveContainer>
+          <ComposedChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 3" />
+            <XAxis dataKey="month" tickFormatter={monthShort} tick={AXIS} tickLine={false} axisLine={false} />
+            <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(n) => num.format(n)} width={52} />
+            <Tooltip cursor={CURSOR} labelFormatter={(m) => new Date(`${m}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" })} formatter={(v, n) => [`${num.format(Number(v))} karung`, n === "bags" ? "Terjual" : "Target"]} {...TIP_STYLE} />
+            <Bar dataKey="bags" fill={C.green} radius={[4, 4, 0, 0]} maxBarSize={40} />
+            <Line dataKey="target" type="monotone" stroke="var(--foreground)" strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: "var(--foreground)" }} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+/** Stok per jenis pupuk: layak jual dan rusak, batang horizontal bertumpuk. */
+export function StockByProductChart({ data }: { data: { name: string; good: number; damaged: number }[] }) {
+  return (
+    <div>
+      <LegendRow items={[{ label: "Layak jual", color: C.green }, { label: "Rusak / basah", color: "var(--chart-4)" }]} />
+      <div className="w-full" style={{ height: Math.max(180, data.length * 44) }}>
+        <ResponsiveContainer>
+          <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }} barCategoryGap={8}>
+            <CartesianGrid horizontal={false} stroke={C.grid} strokeDasharray="3 3" />
+            <XAxis type="number" tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(n) => num.format(n)} />
+            <YAxis type="category" dataKey="name" tick={{ ...AXIS, fill: "var(--foreground)" }} tickLine={false} axisLine={false} width={150} />
+            <Tooltip cursor={CURSOR} formatter={(v, n) => [`${num.format(Number(v))} karung`, n === "good" ? "Layak jual" : "Rusak / basah"]} {...TIP_STYLE} />
+            <Bar dataKey="good" stackId="s" fill={C.green} stroke={C.gap} strokeWidth={2} />
+            <Bar dataKey="damaged" stackId="s" fill="var(--chart-4)" stroke={C.gap} strokeWidth={2} radius={[0, 4, 4, 0]} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+/** Karung terjual bulan ini per gudang, diurutkan. Satu seri. */
+export function WarehouseSalesChart({ data }: { data: { name: string; bags: number }[] }) {
+  return (
+    <div className="w-full" style={{ height: Math.max(180, data.length * 40) }}>
+      <ResponsiveContainer>
+        <BarChart data={data} layout="vertical" margin={{ top: 0, right: 48, left: 0, bottom: 0 }} barCategoryGap={8}>
+          <XAxis type="number" hide />
+          <YAxis type="category" dataKey="name" tick={{ ...AXIS, fill: "var(--foreground)" }} tickLine={false} axisLine={false} width={96} />
+          <Tooltip cursor={CURSOR} formatter={(v) => [`${num.format(Number(v))} karung`, "Terjual"]} {...TIP_STYLE} />
+          <Bar dataKey="bags" fill={C.green} radius={[0, 4, 4, 0]} label={{ position: "right", fontSize: 11, fill: "var(--foreground)", formatter: (v: unknown) => num.format(Number(v)) }} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+const SETTLEMENT_COLOR = {
+  LUNAS: "var(--success)",
+  MENUNGGU_VERIFIKASI: "var(--info)",
+  BELUM_JATUH_TEMPO: "var(--muted-foreground)",
+  TERLAMBAT: "var(--destructive)",
+} as const;
+const SETTLEMENT_LABEL = { LUNAS: "Lunas", MENUNGGU_VERIFIKASI: "Menunggu verifikasi", BELUM_JATUH_TEMPO: "Belum jatuh tempo", TERLAMBAT: "Terlambat" } as const;
+
+/** Donat status setoran, dengan legenda berisi jumlah agar tidak bergantung warna. */
+export function SettlementDonut({ data }: { data: { status: keyof typeof SETTLEMENT_COLOR; count: number; amount: number }[] }) {
+  const total = data.reduce((a, d) => a + d.count, 0);
+  return (
+    <div className="flex flex-col items-center gap-5">
+      <div className="relative h-44 w-44 shrink-0">
+        <ResponsiveContainer>
+          <PieChart>
+            <Pie data={data.filter((d) => d.count)} dataKey="count" nameKey="status" innerRadius="64%" outerRadius="100%" stroke="var(--card)" strokeWidth={2} paddingAngle={1}>
+              {data.filter((d) => d.count).map((d) => <Cell key={d.status} fill={SETTLEMENT_COLOR[d.status]} />)}
+            </Pie>
+            <Tooltip formatter={(v, n) => [`${num.format(Number(v))} tagihan`, SETTLEMENT_LABEL[n as keyof typeof SETTLEMENT_LABEL]]} {...TIP_STYLE} />
+          </PieChart>
+        </ResponsiveContainer>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-xl font-bold tabular-nums">{num.format(total)}</span>
+          <span className="text-2xs text-muted-foreground">tagihan</span>
+        </div>
+      </div>
+      <ul className="w-full space-y-2 text-sm">
+        {data.map((d) => (
+          <li key={d.status} className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: SETTLEMENT_COLOR[d.status] }} aria-hidden />
+            <span className="flex-1">{SETTLEMENT_LABEL[d.status]}</span>
+            <span className="font-semibold tabular-nums">{num.format(d.count)}</span>
+            <span className="w-20 text-right text-xs text-muted-foreground tabular-nums">{rpShort(d.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Karung masuk vs keluar per minggu, batang berdampingan. */
+export function WeeklyMovementChart({ data }: { data: { week: string; masuk: number; keluar: number }[] }) {
+  return (
+    <div>
+      <LegendRow items={[{ label: "Masuk + retur", color: C.green }, { label: "Keluar / terjual", color: C.gold }]} />
+      <div className="h-56 w-full">
+        <ResponsiveContainer>
+          <BarChart data={data} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={2}>
+            <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 3" />
+            <XAxis dataKey="week" tickFormatter={day} tick={AXIS} tickLine={false} axisLine={false} />
+            <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(n) => num.format(n)} width={52} />
+            <Tooltip cursor={CURSOR} labelFormatter={(w) => `Minggu mulai ${day(String(w))}`} formatter={(v, n) => [`${num.format(Number(v))} karung`, n === "masuk" ? "Masuk + retur" : "Keluar"]} {...TIP_STYLE} />
+            <Bar dataKey="masuk" fill={C.green} radius={[4, 4, 0, 0]} maxBarSize={18} />
+            <Bar dataKey="keluar" fill={C.gold} radius={[4, 4, 0, 0]} maxBarSize={18} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 }

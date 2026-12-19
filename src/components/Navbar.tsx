@@ -204,13 +204,6 @@ export function Navbar() {
             >
               {hasWa ? "Konsultasi via WhatsApp" : "Ajukan Konsultasi & Kemitraan"}
             </a>
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-black/15 px-5 py-3 text-sm font-semibold text-[#111210] transition-colors hover:bg-black/5"
-            >
-              Masuk ke dashboard gudang
-            </Link>
           </div>
         </nav>
       )}

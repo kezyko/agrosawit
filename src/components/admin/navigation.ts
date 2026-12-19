@@ -17,7 +17,7 @@ export type NavGroup = { label: string; items: NavItem[] };
 export const navigation: NavGroup[] = [
   {
     label: "Utama",
-    items: [{ title: "Ringkasan", href: "/dashboard", icon: LayoutDashboard, keywords: "beranda kpi peringatan" }],
+    items: [{ title: "Dashboard", href: "/dashboard", icon: LayoutDashboard, keywords: "beranda ringkasan kpi grafik peringatan" }],
   },
   {
     label: "Gudang",

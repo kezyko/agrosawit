@@ -24,7 +24,7 @@ export function Breadcrumb() {
 
   return (
     <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-      <Link href="/dashboard" aria-label="Ringkasan" className="flex h-6 items-center transition-colors hover:text-foreground">
+      <Link href="/dashboard" aria-label="Dashboard" className="flex h-6 items-center transition-colors hover:text-foreground">
         <Home className="h-3.5 w-3.5" />
       </Link>
       {crumbs.map((c) => (

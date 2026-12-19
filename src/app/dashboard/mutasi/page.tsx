@@ -23,7 +23,7 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
   const sp = await searchParams;
   const central = user.role !== "PENGELOLA";
   const filter = movementFilterFrom(user, sp);
-  const pg = paging(sp, 25);
+  const pg = paging(sp);
   const [{ rows, total, byType }, warehouses, products] = await Promise.all([
     pagedMovements(filter, pg),
     central ? listWarehouses() : Promise.resolve([]),

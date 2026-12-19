@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Panduan Dashboard Gudang AgroSawit</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  @page :first { margin: 0; }
+  :root {
+    --hijau: #0f6a2e; --hijau-muda: #e6f0e9; --emas: #9a5b00; --emas-muda: #fbf1df;
+    --merah: #b42318; --merah-muda: #fbe9e7; --biru: #2b5aa6; --biru-muda: #e8eef8;
+    --teks: #1b1c19; --abu: #585b53; --garis: #dcddd5; --latar: #f6f6f2;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Noto Sans", "Roboto", sans-serif; color: var(--teks); font-size: 10pt; line-height: 1.55; }
+  h1, h2, h3, h4 { line-height: 1.25; margin: 0; }
+  h1.bab { font-size: 20pt; color: var(--hijau); margin-bottom: 4pt; }
+  .bab-no { font-size: 9pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--emas); }
+  .lead { color: var(--abu); font-size: 10.5pt; margin: 4pt 0 14pt; }
+  h2 { font-size: 13pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid var(--hijau-muda); }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 6pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin-bottom: 2.5pt; }
+  strong { font-weight: 700; }
+  code, .kode { font-family: "Roboto Mono", monospace; font-size: 8.8pt; background: var(--latar); padding: 0 3pt; border-radius: 3pt; }
+  .bab-baru { page-break-before: always; }
+  .jaga { page-break-inside: avoid; }
+
+  /* sampul */
+  .sampul { height: 297mm; width: 210mm; background: var(--hijau); color: #fff; padding: 30mm 22mm; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .sampul .lingkar1 { position: absolute; width: 150mm; height: 150mm; border-radius: 50%; background: rgba(255,255,255,.07); right: -50mm; top: -40mm; }
+  .sampul .lingkar2 { position: absolute; width: 110mm; height: 110mm; border-radius: 50%; background: rgba(255,255,255,.05); left: -30mm; bottom: -30mm; }
+  .sampul .merek { display: flex; align-items: center; gap: 10pt; font-weight: 700; letter-spacing: .18em; font-size: 12pt; position: relative; }
+  .sampul .logo { width: 34pt; height: 34pt; border-radius: 8pt; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .sampul h1 { font-size: 34pt; margin-top: 60mm; position: relative; }
+  .sampul .sub { font-size: 14pt; opacity: .9; margin-top: 8pt; max-width: 130mm; position: relative; }
+  .sampul .garis-emas { width: 40mm; height: 3pt; background: #f5a623; margin: 16pt 0; position: relative; }
+  .sampul .meta { margin-top: auto; font-size: 10pt; opacity: .85; position: relative; }
+
+  /* daftar isi */
+  .toc { columns: 2; column-gap: 12mm; }
+  .toc ol { padding-left: 14pt; }
+  .toc li { break-inside: avoid; margin-bottom: 4pt; }
+  .toc li ul { list-style: none; padding-left: 0; color: var(--abu); font-size: 9pt; }
+
+  /* gambar */
+  figure { margin: 8pt 0 12pt; page-break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 92mm; width: auto; margin: 0 auto; border: 1pt solid var(--garis); border-radius: 6pt; display: block; }
+  h2, h3, .alur-judul { break-after: avoid; }
+  figure.hp { display: flex; gap: 10pt; justify-content: center; }
+  figure.hp img { width: 52mm; max-height: none; margin: 0; }
+  figure.kecil img { max-height: 78mm; }
+  figcaption { font-size: 8.5pt; color: var(--abu); margin-top: 4pt; text-align: center; }
+  figure.hp figcaption { display: none; }
+
+  /* kotak */
+  .kotak { border-radius: 6pt; padding: 8pt 11pt; margin: 8pt 0 10pt; page-break-inside: avoid; }
+  .kotak .judul { font-weight: 700; margin-bottom: 2pt; }
+  .info { background: var(--biru-muda); border-left: 3pt solid var(--biru); }
+  .tips { background: var(--hijau-muda); border-left: 3pt solid var(--hijau); }
+  .awas { background: var(--emas-muda); border-left: 3pt solid var(--emas); }
+  .rumus { background: var(--latar); border: 1pt solid var(--garis); font-family: "Roboto Mono", monospace; font-size: 9pt; }
+
+  /* ringkasan menu */
+  .meta-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 6pt; margin-bottom: 10pt; }
+  .meta-menu div { background: var(--latar); border-radius: 5pt; padding: 6pt 9pt; font-size: 9pt; }
+  .meta-menu b { display: block; font-size: 7.5pt; letter-spacing: .08em; text-transform: uppercase; color: var(--abu); }
+
+  /* langkah */
+  ol.langkah { list-style: none; padding: 0; counter-reset: l; }
+  ol.langkah > li { counter-increment: l; position: relative; padding-left: 24pt; margin-bottom: 5pt; }
+  ol.langkah > li::before { content: counter(l); position: absolute; left: 0; top: 0; width: 16pt; height: 16pt; border-radius: 50%; background: var(--hijau); color: #fff; font-size: 8pt; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+  /* diagram alur */
+  .alur { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; margin: 8pt 0 12pt; page-break-inside: avoid; }
+  .alur .s { flex: 1 1 0; min-width: 0; background: #fff; border: 1.2pt solid var(--hijau); border-radius: 6pt; padding: 6pt 7pt; font-size: 8.5pt; line-height: 1.35; }
+  .alur .s b { display: block; font-size: 8.8pt; color: var(--hijau); margin-bottom: 2pt; }
+  .alur .s i { display: block; font-style: normal; font-size: 7.5pt; color: var(--abu); margin-top: 3pt; }
+  .alur .s.emas { border-color: var(--emas); } .alur .s.emas b { color: var(--emas); }
+  .alur .s.merah { border-color: var(--merah); } .alur .s.merah b { color: var(--merah); }
+  .alur .s.biru { border-color: var(--biru); } .alur .s.biru b { color: var(--biru); }
+  .alur .p { flex: 0 0 14pt; display: flex; align-items: center; justify-content: center; color: var(--abu); font-weight: 700; }
+  .alur-judul { font-weight: 700; font-size: 10pt; margin-top: 10pt; }
+
+  /* tabel */
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 12pt; font-size: 9pt; page-break-inside: avoid; }
+  th { background: var(--hijau); color: #fff; text-align: left; padding: 5pt 7pt; font-weight: 600; }
+  td { padding: 5pt 7pt; border-bottom: 1pt solid var(--garis); vertical-align: top; }
+  tr:nth-child(even) td { background: var(--latar); }
+  td.c, th.c { text-align: center; }
+  .ya { color: var(--hijau); font-weight: 700; }
+  .tidak { color: #a3a59c; }
+
+  .pill { display: inline-block; padding: 0 6pt; border-radius: 9pt; font-size: 8pt; font-weight: 600; }
+  .p-hijau { background: var(--hijau-muda); color: var(--hijau); }
+  .p-emas { background: var(--emas-muda); color: var(--emas); }
+  .p-merah { background: var(--merah-muda); color: var(--merah); }
+  .p-biru { background: var(--biru-muda); color: var(--biru); }
+  .p-abu { background: #eceee8; color: var(--abu); }
+
+  .dua { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+</style>
+</head>
+<body>
+
+<!-- ===================== SAMPUL ===================== -->
+<section class="sampul">
+  <div class="lingkar1"></div><div class="lingkar2"></div>
+  <div class="merek">
+    <span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f6a2e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 21M12 3l8 18M7.5 14h9"/></svg></span>
+    AGROSAWIT
+  </div>
+  <h1>Panduan Pengguna<br>Dashboard Gudang Pupuk</h1>
+  <div class="garis-emas"></div>
+  <p class="sub">Penjelasan setiap menu, alur kerja, rumus, dan hak akses. Untuk Manajemen Pusat, Auditor/Finance, dan Pengelola Gudang.</p>
+  <div class="meta">Versi 1.0 · Desember 2026<br>Alamat aplikasi: <b>/login</b> → <b>/dashboard</b></div>
+</section>
+
+<!-- ===================== DAFTAR ISI ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Isi dokumen</div>
+  <h1 class="bab">Daftar isi</h1>
+  <div class="toc">
+    <ol>
+      <li><b>Pengenalan</b><ul><li>Peran pengguna, cara masuk, tata letak layar, pola halaman</li></ul></li>
+      <li><b>Alur bisnis utama</b><ul><li>Stok → penjualan → setoran, target → penalti, peringkat → alih kelola</li></ul></li>
+      <li><b>Dashboard</b></li>
+      <li><b>Stok &amp; Batch</b><ul><li>Catat mutasi, label QR</li></ul></li>
+      <li><b>Log Mutasi</b></li>
+      <li><b>Stock Opname</b></li>
+      <li><b>Setoran Bagi Hasil</b><ul><li>Kirim bukti, verifikasi, tagihan termin</li></ul></li>
+      <li><b>Target &amp; Penalti</b><ul><li>Tetapkan target, tutup bulan, sanggahan penalti</li></ul></li>
+      <li><b>Peringkat Gudang</b><ul><li>Evaluasi, catatan audit, usulan alih kelola</li></ul></li>
+      <li><b>Pengaturan</b><ul><li>Skema setoran, jenjang penalti, bobot KPI</li></ul></li>
+      <li><b>Lampiran</b><ul><li>Hak akses, status, rumus, istilah, tanya jawab</li></ul></li>
+    </ol>
+  </div>
+
+  <div class="kotak info" style="margin-top:18pt">
+    <div class="judul">Cara membaca panduan ini</div>
+    Setiap bab menu berisi: <b>fungsi</b> menu, <b>siapa</b> yang bisa membukanya, <b>isi layar</b>, <b>langkah kerja</b> bernomor, dan <b>aturan</b> yang dipakai sistem. Gambar diambil dari data contoh; angka di aplikasi Anda akan berbeda.
+  </div>
+</section>
+
+<!-- ===================== 1. PENGENALAN ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 1</div>
+  <h1 class="bab">Pengenalan</h1>
+  <p class="lead">Dashboard Gudang AgroSawit memantau stok pupuk <b>AGROSAWIT NPK 12-6-32</b> (karung 10 kg) per karung di setiap gudang, penjualan, setoran bagi hasil ke pusat, target bulanan beserta penaltinya, dan peringkat kinerja gudang.</p>
+
+  <h2>Tiga peran pengguna</h2>
+  <table>
+    <tr><th style="width:24%">Peran</th><th>Tugas utama</th><th style="width:22%">Gudang yang terlihat</th></tr>
+    <tr><td><b>Manajemen Pusat</b><br><span class="kode">admin@…</span></td><td>Menetapkan target, mengatur skema setoran, jenjang penalti dan bobot KPI, membatalkan penalti, memutuskan usulan alih kelola.</td><td>Semua gudang</td></tr>
+    <tr><td><b>Auditor / Finance</b><br><span class="kode">auditor@…</span></td><td>Memverifikasi bukti setoran dan stock opname, membuat tagihan termin, menutup bulan, menulis catatan audit, mengajukan usulan alih kelola.</td><td>Semua gudang</td></tr>
+    <tr><td><b>Pengelola Gudang</b><br><span class="kode">jmb@…</span> dll.</td><td>Mencatat barang masuk, penjualan, retur, mengirim hasil opname, dan mengunggah bukti transfer setoran.</td><td>Hanya gudangnya sendiri</td></tr>
+  </table>
+  <p>Tabel hak akses lengkap per tombol ada di <b>Lampiran A</b>.</p>
+
+  <h2>Masuk ke aplikasi</h2>
+  <ol class="langkah">
+    <li>Buka halaman utama (landing page) lalu klik <b>Masuk</b> di kanan atas, atau langsung buka alamat <span class="kode">/login</span>.</li>
+    <li>Isi <b>email</b> dan <b>kata sandi</b> yang diberikan Manajemen Pusat. Ikon mata di kolom sandi untuk menampilkan sandi.</li>
+    <li>Klik <b>Masuk</b>. Bila benar, Anda langsung dibawa ke <b>Dashboard</b>. Sesi berlaku 12 jam.</li>
+    <li>Untuk keluar: klik nama Anda di pojok kanan atas, lalu <b>Keluar</b>.</li>
+  </ol>
+  <figure><img src="img/01-login.jpg"><figcaption>Gambar 1.1 Halaman masuk. Di lingkungan uji, akun demo ditampilkan di bawah form (sandi agrosawit123).</figcaption></figure>
+  <div class="kotak awas"><div class="judul">Bila halaman menolak akses</div>Membuka menu yang bukan hak peran Anda akan mengembalikan Anda ke Dashboard dengan pesan "Halaman tadi hanya untuk Manajemen Pusat atau Auditor". Membuka data gudang lain (sebagai pengelola) menampilkan halaman 404.</div>
+
+  <h2>Tata letak layar</h2>
+  <figure><img src="img/02-dashboard.jpg"><figcaption>Gambar 1.2 Kerangka layar: sidebar di kiri, header di atas, isi halaman di tengah.</figcaption></figure>
+  <div class="dua">
+    <div>
+      <h3>Sidebar (kiri)</h3>
+      <ul>
+        <li>Menu dikelompokkan: <b>Utama</b> (Dashboard), <b>Gudang</b> (Stok &amp; Batch, Log Mutasi, Stock Opname), <b>Keuangan</b> (Setoran, Target &amp; Penalti), <b>Manajemen</b> (Peringkat, Pengaturan).</li>
+        <li>Menu yang tidak sesuai peran otomatis disembunyikan.</li>
+        <li>Tombol di kiri header menciutkan sidebar menjadi ikon saja.</li>
+        <li>Pengelola melihat nama gudangnya di bawah sidebar.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Header (atas)</h3>
+      <ul>
+        <li><b>Cari menu</b>: ketik nama menu atau kata kunci (mis. "bukti", "qr"), atau tekan <span class="kode">Ctrl + K</span>.</li>
+        <li><b>Layar penuh</b> dan <b>tema terang/gelap</b>.</li>
+        <li><b>Lonceng</b>: angka merah = jumlah setoran terlambat. Klik untuk langsung membuka daftarnya.</li>
+        <li><b>Menu akun</b>: nama, peran, tautan ke beranda, dan Keluar.</li>
+      </ul>
+    </div>
+  </div>
+  <figure class="dua jaga" style="display:grid">
+    <img src="img/32-cari-menu.jpg">
+    <img src="img/31-menu-akun.jpg">
+  </figure>
+  <p style="text-align:center;font-size:8.5pt;color:var(--abu);margin-top:-6pt">Gambar 1.3 Pencarian menu (kiri) dan menu akun (kanan).</p>
+
+  <h2>Pola halaman yang sama di semua menu</h2>
+  <p>Agar tidak membingungkan, setiap menu disusun dengan urutan yang sama dari atas ke bawah:</p>
+  <ol class="langkah">
+    <li><b>Judul + tombol aksi utama</b> di kanan (mis. "Catat mutasi", "Input opname", "Tetapkan target").</li>
+    <li><b>Kartu statistik</b> berwarna: angka ringkas menu tersebut.</li>
+    <li><b>Tab</b> bila satu menu punya beberapa daftar (mis. Setoran: Kewajiban setor · Penjualan belum lunas · Proyeksi kas).</li>
+    <li><b>Kartu filter</b>: pilihan langsung berlaku saat diubah; kolom <i>Cari</i> dijalankan dengan Enter. Lencana "<i>n</i> aktif" dan tombol <b>Reset</b> muncul bila ada filter yang terpasang.</li>
+    <li><b>Tabel + pagination</b>: 10 baris per halaman (bisa diubah ke 25/50/100 di filter "Baris per halaman"). Di bawah tabel tertulis "Menampilkan 1–10 dari N".</li>
+  </ol>
+  <div class="kotak tips"><div class="judul">Formulir selalu di halaman sendiri</div>Tombol tambah/ubah membuka halaman formulir terpisah dengan tombol <b>Batal</b> dan panduan singkat di sisi kanan. Setelah <b>Simpan</b>, Anda dikembalikan ke daftar dengan pesan hijau di atas tabel, mis. "50 karung AGROSAWIT NPK 12-6-32 dicatat masuk". Bila ada kesalahan isian, pesan merah muncul di bawah form dan data tidak tersimpan.</div>
+  <div class="kotak info"><div class="judul">Filter tersimpan di alamat halaman</div>Filter dan nomor halaman ikut di alamat (URL). Anda bisa menyalin alamat itu untuk dibagikan ke rekan, dan tombol <b>Unduh CSV</b> mengikuti filter yang sedang aktif.</div>
+
+  <h3>Tampilan di HP</h3>
+  <p>Di layar HP, kartu statistik tampil dua kolom, filter dilipat (ketuk "Filter" untuk membuka), dan setiap baris tabel berubah menjadi kartu berisi pasangan label–nilai sehingga tidak perlu digulir ke samping.</p>
+  <figure class="hp"><img src="img/35-hp-dashboard.jpg"><img src="img/36-hp-tabel.jpg"></figure>
+  <p style="text-align:center;font-size:8.5pt;color:var(--abu)">Gambar 1.4 Dashboard dan Log Mutasi di HP.</p>
+</section>
+
+<!-- ===================== 2. ALUR BISNIS ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 2</div>
+  <h1 class="bab">Alur bisnis utama</h1>
+  <p class="lead">Semua menu saling terhubung lewat tiga alur besar. Pahami alur ini dulu, maka tiap menu akan mudah diikuti.</p>
+
+  <div class="alur-judul">Alur A · Karung masuk sampai setoran lunas</div>
+  <div class="alur">
+    <div class="s"><b>1. Barang masuk</b>Pengelola mencatat karung kiriman Pusat AgroSawit.<i>Stok &amp; Batch → Catat mutasi → Masuk</i></div>
+    <div class="p">→</div>
+    <div class="s"><b>2. Batch + QR</b>Sistem membuat batch berkode unik dan label QR.<i>Stok &amp; Batch → Batch aktif</i></div>
+    <div class="p">→</div>
+    <div class="s emas"><b>3. Penjualan</b>Karung keluar dari batch, faktur dibuat.<i>Catat mutasi → Keluar / jual</i></div>
+    <div class="p">→</div>
+    <div class="s emas"><b>4. Lunas</b>Pembeli membayar. Bila belum, tandai lunas nanti.<i>Setoran → Penjualan belum lunas</i></div>
+  </div>
+  <div class="alur">
+    <div class="s biru"><b>5. Tagihan setor</b>Porsi pusat (mis. 30%) jadi kewajiban setor, ditambah penalti yang tertunda.<i>Otomatis / tagihan termin</i></div>
+    <div class="p">→</div>
+    <div class="s biru"><b>6. Kirim bukti</b>Pengelola mengunggah foto/PDF bukti transfer.<i>Setoran → Kirim bukti</i></div>
+    <div class="p">→</div>
+    <div class="s biru"><b>7. Verifikasi</b>Finance mencocokkan nominal lalu menerima atau menolak.<i>Setoran → Periksa bukti</i></div>
+    <div class="p">→</div>
+    <div class="s"><b>8. Lunas</b>Status setoran LUNAS; masuk perhitungan KPI ketepatan setor.<i>Peringkat</i></div>
+  </div>
+
+  <div class="alur-judul">Alur B · Target bulanan sampai penalti</div>
+  <div class="alur">
+    <div class="s"><b>1. Tetapkan target</b>Manajemen Pusat mengisi target karung dan omzet per gudang per bulan.<i>Target → Tetapkan target</i></div>
+    <div class="p">→</div>
+    <div class="s emas"><b>2. Pantau capaian</b>Persentase berjalan, proyeksi akhir bulan, peringatan H-7 / H-3.<i>Target → Capaian · Dashboard</i></div>
+    <div class="p">→</div>
+    <div class="s merah"><b>3. Tutup bulan</b>Sistem menghitung penalti tiap gudang sesuai jenjang.<i>Target → Tutup bulan</i></div>
+    <div class="p">→</div>
+    <div class="s merah"><b>4. Penalti ditagih</b>Nilai penalti ikut ke setoran berikutnya. Bisa dibatalkan dengan alasan.<i>Target → Riwayat penalti</i></div>
+  </div>
+
+  <div class="alur-judul">Alur C · Kinerja sampai keputusan alih kelola</div>
+  <div class="alur">
+    <div class="s"><b>1. Data harian</b>Capaian, perputaran stok, opname, setoran, kerusakan, pasar.<i>Semua menu</i></div>
+    <div class="p">→</div>
+    <div class="s"><b>2. Skor KPI</b>Enam KPI berbobot menjadi skor 0–100 dan status Hijau/Kuning/Merah.<i>Peringkat Gudang</i></div>
+    <div class="p">→</div>
+    <div class="s emas"><b>3. Evaluasi</b>Auditor menulis catatan lapangan dan mengajukan usulan.<i>Peringkat → Evaluasi</i></div>
+    <div class="p">→</div>
+    <div class="s merah"><b>4. Keputusan</b>Manajemen Pusat menyetujui/menolak: pertahankan, ganti pengelola, atau relokasi stok.<i>Evaluasi → Setujui</i></div>
+  </div>
+
+  <h2>Siapa mengerjakan apa, dalam satu bulan</h2>
+  <table>
+    <tr><th style="width:20%">Waktu</th><th>Pengelola Gudang</th><th>Auditor / Finance</th><th>Manajemen Pusat</th></tr>
+    <tr><td>Awal bulan</td><td>Cek target baru di menu Target</td><td>Tutup bulan sebelumnya (hitung penalti)</td><td>Tetapkan target bulan ini</td></tr>
+    <tr><td>Setiap hari</td><td>Catat masuk, penjualan, retur; kirim bukti setor sebelum jatuh tempo</td><td>Verifikasi bukti setor; buat tagihan termin</td><td>Pantau Dashboard dan peringatan</td></tr>
+    <tr><td>Berkala</td><td>Kirim stock opname</td><td>Verifikasi opname; catatan audit lapangan</td><td>Tinjau peringkat</td></tr>
+    <tr><td>H-7 &amp; H-3</td><td>Kejar kekurangan karung per hari</td><td>Pantau gudang yang diperingatkan</td><td>Tindak lanjut gudang berisiko</td></tr>
+    <tr><td>Bila perlu</td><td>-</td><td>Ajukan usulan alih kelola</td><td>Putuskan usulan; batalkan penalti dengan alasan</td></tr>
+  </table>
+</section>
+
+<!-- ===================== 3. DASHBOARD ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 3 · Menu Utama</div>
+  <h1 class="bab">Dashboard</h1>
+  <p class="lead">Halaman pertama setelah masuk. Menampilkan kondisi seluruh jaringan (atau satu gudang) dalam satu layar: stok, penjualan, setoran, target, dan hal yang perlu ditindaklanjuti.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard</div>
+    <div><b>Dibuka oleh</b>Semua peran (pengelola hanya melihat gudangnya)</div>
+  </div>
+
+  <h2>Isi layar</h2>
+  <figure><img src="img/02-dashboard.jpg"><figcaption>Gambar 3.1 Bagian atas Dashboard: filter dan delapan kartu statistik.</figcaption></figure>
+  <table>
+    <tr><th style="width:30%">Kartu</th><th>Arti</th></tr>
+    <tr><td>Stok fisik</td><td>Total karung di gudang (layak jual + rusak) dan tonasenya.</td></tr>
+    <tr><td>Terjual (bulan ini)</td><td>Karung terjual sejak tanggal 1 dan omzetnya.</td></tr>
+    <tr><td>Capaian target bulan ini</td><td>Persentase gabungan karung dan omzet terhadap target (lihat rumus di Bab 8).</td></tr>
+    <tr><td>Setoran belum lunas</td><td>Total kewajiban setor yang belum lunas, jumlah tagihan, dan berapa yang terlambat.</td></tr>
+    <tr><td>Omzet vs bulan lalu</td><td>Perubahan omzet dibanding bulan lalu <b>sampai tanggal yang sama</b>, supaya adil.</td></tr>
+    <tr><td>Rata-rata terjual per hari</td><td>Karung bulan ini dibagi jumlah hari berjalan; keterangan menunjukkan total periode tren.</td></tr>
+    <tr><td>Batch aktif</td><td>Jumlah batch yang masih punya stok dan karung yang mengendap.</td></tr>
+    <tr><td>Opname menunggu verifikasi</td><td>Hasil hitung fisik yang belum diperiksa auditor.</td></tr>
+  </table>
+
+  <figure><img src="img/03-dashboard-grafik.jpg"><figcaption>Gambar 3.2 Grafik tren dan komposisi.</figcaption></figure>
+  <h3>Grafik</h3>
+  <ul>
+    <li><b>Karung terjual per hari</b>: mengikuti pilihan <i>Periode tren harian</i> (7, 30, atau 90 hari). Arahkan kursor ke batang untuk melihat omzet hari itu.</li>
+    <li><b>Status setoran</b> (donat): jumlah tagihan per status dan nominalnya. Klik <i>Detail</i> untuk ke menu Setoran.</li>
+    <li><b>Penjualan vs target</b>: batang = karung terjual per bulan, garis putus-putus = total target, enam bulan terakhir.</li>
+    <li><b>Arus karung mingguan</b>: hijau = masuk + retur, emas = keluar, delapan minggu terakhir.</li>
+    <li><b>Stok per gudang</b> (semua gudang) atau <b>Umur stok</b> (satu gudang): hijau = layak jual, merah = rusak/basah. Umur stok mengelompokkan karung tersisa menurut umur batch (0–30, 31–60, 61–90, 91–120, &gt;120 hari) supaya batch lama segera dijual.</li>
+    <li><b>Penjualan per gudang</b> (hanya saat melihat semua gudang): karung terjual bulan ini, terbanyak di atas.</li>
+  </ul>
+
+  <figure><img src="img/04-dashboard-bawah.jpg"><figcaption>Gambar 3.3 Perlu perhatian, peringkat, aktivitas terbaru, dan setoran jatuh tempo.</figcaption></figure>
+  <h3>Daftar ringkas</h3>
+  <ul>
+    <li><b>Perlu perhatian</b>: gudang yang proyeksinya di bawah target (dengan kebutuhan karung per hari), stok di bawah batas minimum, dan karung yang mengendap melewati batas umur simpan.</li>
+    <li><b>Peringkat gudang</b>: skor dan status; klik nama gudang untuk evaluasi.</li>
+    <li><b>Aktivitas terbaru</b>: delapan mutasi karung terakhir beserta kode batch.</li>
+    <li><b>Setoran jatuh tempo terdekat</b>: klik untuk membuka detail tagihan.</li>
+  </ul>
+
+  <h2>Cara memakai</h2>
+  <ol class="langkah">
+    <li>(Pusat/Auditor) Pilih <b>Gudang</b> di filter untuk melihat satu gudang, atau biarkan "Semua gudang".</li>
+    <li>Pilih <b>Periode tren harian</b> bila ingin melihat tren 7 atau 90 hari.</li>
+    <li>Mulai dari kartu merah/emas dan daftar <b>Perlu perhatian</b>; klik tautannya untuk menindaklanjuti.</li>
+    <li>Tombol cepat <b>Catat mutasi</b> dan <b>Setoran</b> ada di kanan atas.</li>
+  </ol>
+  <figure class="kecil"><img src="img/33-pengelola-dashboard.jpg"><figcaption>Gambar 3.4 Dashboard yang dilihat pengelola: hanya gudangnya sendiri.</figcaption></figure>
+</section>
+
+<!-- ===================== 4. STOK ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 4 · Gudang</div>
+  <h1 class="bab">Stok &amp; Batch</h1>
+  <p class="lead">Posisi stok AGROSAWIT NPK 12-6-32 per gudang, daftar batch (tumpukan) aktif, label QR, dan pintu masuk untuk mencatat mutasi.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard/stok · /dashboard/stok/mutasi-baru · /dashboard/stok/label/[id]</div>
+    <div><b>Dibuka oleh</b>Semua peran (pengelola hanya gudangnya)</div>
+  </div>
+
+  <h2>Tab Posisi stok</h2>
+  <figure><img src="img/05-stok.jpg"><figcaption>Gambar 4.1 Kartu stok dan tab Posisi stok per gudang.</figcaption></figure>
+  <ul>
+    <li>Satu baris = satu gudang: karung <b>layak jual</b>, <b>rusak</b>, dan <b>tonase</b> (1 karung = 10 kg).</li>
+    <li>Status: <span class="pill p-merah">Stok menipis</span> bila layak jual di bawah batas minimum (bawaan 300 karung); <span class="pill p-emas">Mengendap n hr</span> bila ada batch melewati batas umur simpan (bawaan 120 hari); <span class="pill p-hijau">Aman</span> bila keduanya tidak terjadi.</li>
+    <li>Filter: gudang, status stok, baris per halaman.</li>
+  </ul>
+  <div class="kotak rumus">Tonase (ton) = jumlah karung × bobot per karung (kg) ÷ 1.000</div>
+
+  <h2>Tab Batch aktif</h2>
+  <figure><img src="img/06-stok-batch.jpg"><figcaption>Gambar 4.2 Daftar batch dengan filter lengkap.</figcaption></figure>
+  <ul>
+    <li><b>Batch</b> = satu kali penerimaan barang. Kode contoh: <span class="kode">PKU-AGS-00001</span> (gudang–AGS–nomor).</li>
+    <li>Kolom: gudang, tanggal masuk, <b>umur</b> (merah bila melewati batas), sumber, kondisi, sisa/awal karung.</li>
+    <li>Urutan bawaan <b>paling lama di atas (FIFO)</b>: jual dari batch tertua lebih dulu.</li>
+    <li>Filter: cari kode/sumber, gudang, kondisi, tanggal masuk dari–sampai, urutan, baris per halaman.</li>
+    <li>Tombol <b>Label</b> membuka label QR siap cetak untuk ditempel di tumpukan.</li>
+  </ul>
+  <figure class="kecil"><img src="img/09-label.jpg"><figcaption>Gambar 4.3 Label batch dengan kode QR. Tombol Cetak mencetak label saja tanpa menu.</figcaption></figure>
+
+  <h2>Catat mutasi karung</h2>
+  <p>Tombol <b>Catat mutasi</b> (di Stok, Log Mutasi, dan Dashboard) membuka formulir dengan tiga jenis:</p>
+  <figure><img src="img/07-catat-mutasi.jpg"><figcaption>Gambar 4.4 Formulir catat mutasi, jenis Masuk.</figcaption></figure>
+  <h3>A. Masuk (penerimaan barang)</h3>
+  <ol class="langkah">
+    <li>Pilih tab <b>Masuk</b>. (Pusat/Auditor pilih gudang; pengelola otomatis gudangnya.)</li>
+    <li>Pupuk otomatis terisi AGROSAWIT NPK 12-6-32. Isi <b>sumber pasokan</b> (mis. Kiriman Pusat AgroSawit) dan <b>jumlah karung</b>.</li>
+    <li>Pilih <b>kondisi</b> saat diterima: Baik, Rusak/basah, atau Kurang berat.</li>
+    <li>Opsional: catatan dan foto bukti (maks 5 MB; di HP bisa langsung memotret).</li>
+    <li>Klik <b>Simpan mutasi</b>. Sistem membuat <b>batch baru + kode QR</b> dan mencatat mutasi.</li>
+  </ol>
+  <h3>B. Keluar / jual</h3>
+  <figure><img src="img/08-catat-keluar.jpg"><figcaption>Gambar 4.5 Jenis Keluar / jual.</figcaption></figure>
+  <ol class="langkah">
+    <li>Pilih tab <b>Keluar / jual</b>, lalu gudang (bila perlu) dan <b>batch</b> yang dijual. Daftar batch menunjukkan sisa karung.</li>
+    <li>Isi <b>jumlah karung</b> dan <b>nama pembeli</b> (toko, koperasi, atau kebun).</li>
+    <li>Centang <b>Sudah dibayar lunas</b> bila pembayaran sudah diterima.</li>
+    <li>Klik <b>Simpan mutasi</b>. Sistem membuat <b>faktur</b> (<span class="kode">INV-…</span>) dengan nilai = karung × harga per karung.</li>
+  </ol>
+  <div class="kotak awas"><div class="judul">Aturan penjualan</div>
+    <ul style="margin:0">
+      <li>Batch berstatus <b>rusak</b> tidak bisa dijual.</li>
+      <li>Jumlah tidak boleh melebihi sisa batch. Bila dua orang menjual bersamaan, hanya yang stoknya cukup yang tersimpan.</li>
+      <li>Bila lunas dan gudang memakai skema <b>per transaksi</b>, tagihan setor langsung dibuat (jatuh tempo 2 hari). Bila belum lunas, tandai lunas nanti di menu Setoran.</li>
+    </ul>
+  </div>
+  <h3>C. Retur</h3>
+  <ol class="langkah">
+    <li>Pilih tab <b>Retur</b>, pilih batch asal karung, isi jumlah dan kondisi.</li>
+    <li><b>Alasan retur wajib diisi</b>. Klik Simpan: karung kembali ke batch tersebut.</li>
+  </ol>
+  <p>Setelah tersimpan, Anda dibawa ke <b>Log Mutasi</b> dengan pesan sukses di atas tabel.</p>
+</section>
+
+<!-- ===================== 5. LOG MUTASI ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 5 · Gudang</div>
+  <h1 class="bab">Log Mutasi</h1>
+  <p class="lead">Jejak audit setiap karung: kapan, berapa, dari batch mana, oleh siapa. Tidak ada mutasi yang bisa diubah atau dihapus; koreksi dilakukan lewat retur atau opname.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard/mutasi</div>
+    <div><b>Dibuka oleh</b>Semua peran (pengelola hanya gudangnya)</div>
+  </div>
+  <figure><img src="img/10-mutasi.jpg"><figcaption>Gambar 5.1 Kartu ringkasan, filter, dan riwayat mutasi.</figcaption></figure>
+  <h2>Isi layar</h2>
+  <ul>
+    <li><b>Kartu</b>: total karung Masuk, Keluar, dan Retur &amp; opname beserta jumlah transaksinya. Angka ini <b>mengikuti filter</b>, jadi bisa dipakai untuk rekap periode tertentu.</li>
+    <li><b>Tabel</b>: waktu, jenis, batch, karung (hijau = bertambah, merah = berkurang), gudang, petugas, catatan, dan tautan bukti foto.</li>
+  </ul>
+  <h2>Filter</h2>
+  <table>
+    <tr><th style="width:28%">Filter</th><th>Kegunaan</th></tr>
+    <tr><td>Cari</td><td>Kode batch, isi catatan, atau nama petugas (tekan Enter).</td></tr>
+    <tr><td>Gudang</td><td>Satu gudang (pusat/auditor saja).</td></tr>
+    <tr><td>Jenis mutasi</td><td>Masuk, Keluar, Retur, atau Opname (penyesuaian hasil opname).</td></tr>
+    <tr><td>Kondisi</td><td>Mis. hanya karung yang rusak/basah.</td></tr>
+    <tr><td>Dari / Sampai tanggal</td><td>Rentang tanggal mutasi.</td></tr>
+  </table>
+  <h2>Cara membuat rekap</h2>
+  <ol class="langkah">
+    <li>Pasang filter, mis. Gudang Jambi, jenis Keluar, 1–30 November.</li>
+    <li>Baca total di kartu, atau klik <b>Unduh CSV</b>: file berisi semua baris yang cocok dengan filter (bukan hanya halaman yang tampil), siap dibuka di Excel.</li>
+  </ol>
+</section>
+
+<!-- ===================== 6. OPNAME ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 6 · Gudang</div>
+  <h1 class="bab">Stock Opname</h1>
+  <p class="lead">Pencocokan stok fisik dengan stok sistem. Pengelola mengirim hasil hitung; auditor memverifikasi, dan baru saat itu stok sistem disesuaikan.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard/opname · /dashboard/opname/baru</div>
+    <div><b>Dibuka oleh</b>Semua peran · verifikasi: Pusat &amp; Auditor</div>
+  </div>
+  <div class="alur">
+    <div class="s"><b>1. Hitung fisik</b>Pengelola menghitung semua karung di gudang.</div><div class="p">→</div>
+    <div class="s"><b>2. Input opname</b>Isi total karung, catatan, foto lembar hitung.</div><div class="p">→</div>
+    <div class="s emas"><b>3. Menunggu</b>Sistem menyimpan jumlah sistem saat itu dan menghitung selisih.</div><div class="p">→</div>
+    <div class="s biru"><b>4. Verifikasi</b>Auditor memeriksa; stok disesuaikan sebesar selisih.</div>
+  </div>
+  <figure><img src="img/11-opname.jpg"><figcaption>Gambar 6.1 Riwayat opname dan tombol Verifikasi.</figcaption></figure>
+  <h2>Mengirim opname (pengelola)</h2>
+  <ol class="langkah">
+    <li>Klik <b>Input opname</b>.</li>
+    <li>Isi <b>Total karung terhitung</b> (termasuk yang rusak), <b>catatan</b> kondisi khusus, dan foto lembar hitung bila ada.</li>
+    <li>Klik <b>Kirim opname</b>. Status menjadi <span class="pill p-biru">Menunggu verifikasi</span>.</li>
+  </ol>
+  <figure class="kecil"><img src="img/12-opname-baru.jpg"><figcaption>Gambar 6.2 Formulir input opname.</figcaption></figure>
+  <h2>Memverifikasi (auditor/pusat)</h2>
+  <ol class="langkah">
+    <li>Filter <b>Status: Menunggu verifikasi</b> atau <b>Selisih: hanya yang ada selisih</b>.</li>
+    <li>Periksa selisih dan catatan; buka foto bila ada.</li>
+    <li>Klik <b>Verifikasi</b>. Bila ada selisih, sistem meminta konfirmasi lalu mencatat mutasi jenis <b>Opname</b> sebesar selisih.</li>
+  </ol>
+  <div class="kotak rumus">Selisih = fisik − sistem<br>Akurasi = (1 − |selisih| ÷ sistem) × 100%   → dipakai di KPI peringkat</div>
+</section>
+
+<!-- ===================== 7. SETORAN ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 7 · Keuangan</div>
+  <h1 class="bab">Setoran Bagi Hasil</h1>
+  <p class="lead">Kewajiban setor porsi pusat dari setiap penjualan lunas, pengunggahan bukti transfer, verifikasi finance, dan proyeksi kas 30 hari.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard/setoran · /setoran/[id] · /setoran/termin</div>
+    <div><b>Dibuka oleh</b>Semua peran · kirim bukti: pengelola · verifikasi &amp; termin: Pusat, Auditor</div>
+  </div>
+
+  <h2>Dua skema setoran</h2>
+  <table>
+    <tr><th style="width:22%">Skema</th><th>Kapan tagihan dibuat</th><th style="width:26%">Jatuh tempo</th></tr>
+    <tr><td><b>Per transaksi</b></td><td>Otomatis setiap penjualan ditandai lunas.</td><td>2 hari setelah lunas</td></tr>
+    <tr><td><b>Termin</b></td><td>Finance klik "Buat tagihan termin": semua penjualan lunas sejak tagihan terakhir digabung. Jadwal harian, mingguan, atau per capaian omzet (harus mencapai ambang).</td><td>Harian: +1 hari<br>Mingguan / omzet: +3 hari</td></tr>
+  </table>
+  <div class="kotak rumus">Porsi pusat = omzet lunas × porsi pusat % (mis. 30%)<br>Total setor = porsi pusat + penalti aktif yang belum ditagih</div>
+
+  <h2>Status tagihan</h2>
+  <div class="alur">
+    <div class="s"><b>Belum jatuh tempo</b>Tagihan baru dibuat.</div><div class="p">→</div>
+    <div class="s merah"><b>Terlambat</b>Lewat jatuh tempo tanpa bukti (otomatis).</div><div class="p">→</div>
+    <div class="s biru"><b>Menunggu verifikasi</b>Bukti sudah dikirim pengelola.</div><div class="p">→</div>
+    <div class="s"><b>Lunas</b>Finance menerima bukti.</div>
+  </div>
+  <p>Bila finance <b>menolak</b> bukti, status kembali ke Belum jatuh tempo atau Terlambat (tergantung tanggal), bukti lama dibuang, dan pengelola harus mengirim ulang.</p>
+
+  <h2>Tab Kewajiban setor</h2>
+  <figure><img src="img/13-setoran.jpg"><figcaption>Gambar 7.1 Kartu setoran dan tab.</figcaption></figure>
+  <figure><img src="img/14-setoran-tabel.jpg"><figcaption>Gambar 7.2 Filter dan buku kewajiban setor.</figcaption></figure>
+  <ul>
+    <li>Filter: nomor faktur, gudang, status, skema, hanya yang kena penalti, rentang jatuh tempo. Total nominal sesuai filter tertulis di atas tabel.</li>
+    <li>Tombol di tiap baris menyesuaikan peran: <b>Kirim bukti</b> (pengelola, tagihan belum dibayar), <b>Periksa bukti</b> (finance, menunggu verifikasi), atau <b>Detail</b>.</li>
+  </ul>
+
+  <h3>Mengirim bukti transfer (pengelola)</h3>
+  <ol class="langkah">
+    <li>Transfer porsi pusat ke rekening pusat sebesar <b>Total setor</b>.</li>
+    <li>Di daftar, klik <b>Kirim bukti</b> pada tagihan tersebut (atau ketuk lonceng untuk melihat yang terlambat).</li>
+    <li>Pilih foto/PDF bukti (maks 5 MB), lalu klik <b>Kirim bukti Rp …</b>.</li>
+  </ol>
+  <figure><img src="img/34-kirim-bukti.jpg"><figcaption>Gambar 7.3 Halaman detail setoran dari sisi pengelola: rincian, penalti yang ditambahkan, dan unggah bukti.</figcaption></figure>
+  <h3>Memverifikasi (finance)</h3>
+  <ol class="langkah">
+    <li>Filter <b>Status: Menunggu verifikasi</b>, klik <b>Periksa bukti</b>.</li>
+    <li>Klik <b>Lihat bukti transfer</b> dan cocokkan nominal dengan Total setor.</li>
+    <li>Klik <b>Terima, tandai lunas</b> atau <b>Tolak bukti</b>.</li>
+  </ol>
+
+  <h2>Tab Penjualan belum lunas</h2>
+  <figure><img src="img/15-setoran-belum.jpg"><figcaption>Gambar 7.4 Penjualan yang belum dibayar pembeli.</figcaption></figure>
+  <p>Bagi hasil baru dihitung setelah penjualan lunas. Saat pembeli membayar, klik <b>Tandai lunas</b> dan konfirmasi. Untuk gudang skema per transaksi, tagihan setor langsung dibuat. Filter: faktur/pembeli, gudang, tanggal jual.</p>
+
+  <h2>Tab Proyeksi kas</h2>
+  <figure><img src="img/16-setoran-proyeksi.jpg"><figcaption>Gambar 7.5 Proyeksi kas masuk 30 hari ke depan.</figcaption></figure>
+  <p>Hijau = tagihan yang pasti jatuh tempo pada tanggal itu (yang sudah terlambat dihitung hari ini). Emas = perkiraan dari rata-rata omzet harian 30 hari terakhir × porsi pusat.</p>
+
+  <h2>Buat tagihan termin (finance)</h2>
+  <ol class="langkah">
+    <li>Klik <b>Buat tagihan termin</b> di kanan atas.</li>
+    <li>Pilih gudang skema termin, klik <b>Buat tagihan</b>.</li>
+    <li>Bila belum ada penjualan lunas baru, atau omzet belum mencapai ambang (jadwal per capaian omzet), sistem menolak dengan pesan.</li>
+  </ol>
+  <figure class="kecil"><img src="img/17-termin.jpg"><figcaption>Gambar 7.6 Formulir tagihan termin.</figcaption></figure>
+</section>
+
+<!-- ===================== 8. TARGET ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 8 · Keuangan</div>
+  <h1 class="bab">Target &amp; Penalti</h1>
+  <p class="lead">Target karung dan omzet per gudang per bulan, pemantauan capaian dengan peringatan dini, penghitungan penalti saat tutup bulan, dan sanggahan penalti.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard/target · /target/baru · /target/tutup-bulan · /target/penalti/[id]</div>
+    <div><b>Dibuka oleh</b>Semua peran · target &amp; batal penalti: Pusat · tutup bulan: Pusat, Auditor</div>
+  </div>
+
+  <h2>Rumus capaian dan peringatan</h2>
+  <div class="kotak rumus">Capaian % = rata-rata( karung terjual ÷ target karung , omzet ÷ target omzet ) × 100<br>   (bila target omzet 0, hanya karung yang dihitung)<br>Proyeksi akhir bulan = (terjual ÷ tanggal hari ini) × jumlah hari dalam bulan<br>Perlu per hari = kekurangan karung ÷ sisa hari</div>
+  <p>Peringatan muncul bila proyeksi di bawah target: <span class="pill p-emas">Di bawah laju</span> kapan saja, <span class="pill p-merah">Peringatan H-7</span> saat sisa ≤ 7 hari, <span class="pill p-merah">Peringatan H-3</span> saat sisa ≤ 3 hari.</p>
+
+  <h2>Tab Capaian bulanan</h2>
+  <figure><img src="img/18-target.jpg"><figcaption>Gambar 8.1 Kartu capaian per gudang.</figcaption></figure>
+  <ul>
+    <li>Tiap kartu: persentase capaian, bilah kemajuan, karung dan omzet terhadap target, proyeksi, dan kebutuhan per hari.</li>
+    <li>Filter: gudang, bulan (12 bulan terakhir), status capaian (tercapai, ada peringatan, di bawah laju, belum ada target).</li>
+    <li>(Pusat) Tombol <b>Ubah target / Tetapkan target</b> di tiap kartu.</li>
+  </ul>
+
+  <h2>Menetapkan target (Manajemen Pusat)</h2>
+  <ol class="langkah">
+    <li>Klik <b>Tetapkan target</b>, atau tombol di kartu gudang (gudang dan bulan terisi otomatis).</li>
+    <li>Pilih gudang dan bulan, isi <b>target karung</b> dan <b>target omzet</b> (isi 0 bila hanya karung).</li>
+    <li>Klik <b>Simpan target</b>. Menyimpan bulan yang sama menimpa target sebelumnya.</li>
+  </ol>
+  <figure class="kecil"><img src="img/20-target-baru.jpg"><figcaption>Gambar 8.2 Formulir target bulanan.</figcaption></figure>
+
+  <h2>Jenjang penalti (bawaan)</h2>
+  <table>
+    <tr><th>Capaian</th><th>Jenjang</th><th>Denda tetap</th><th>Potong bagi hasil</th><th>Eskalasi</th></tr>
+    <tr><td>100% ke atas</td><td colspan="4">Tidak ada penalti</td></tr>
+    <tr><td>90–99%</td><td>Peringatan</td><td>Rp 500.000</td><td>-</td><td>-</td></tr>
+    <tr><td>75–89%</td><td>Potong bagi hasil</td><td>-</td><td>5% porsi pengelola</td><td>-</td></tr>
+    <tr><td>0–74%</td><td>Denda + eskalasi</td><td>Rp 5.000.000</td><td>5% porsi pengelola</td><td>Ya, masuk evaluasi</td></tr>
+  </table>
+  <div class="kotak rumus">Porsi pengelola = omzet bulan itu − porsi pusat<br>Total penalti = denda tetap + (potongan % × porsi pengelola)</div>
+  <p>Nilai jenjang dapat diubah Manajemen Pusat di <b>Pengaturan → Jenjang penalti</b>.</p>
+
+  <h2>Tutup bulan &amp; hitung penalti</h2>
+  <ol class="langkah">
+    <li>Setelah bulan berakhir, klik <b>Tutup bulan</b> di kanan atas.</li>
+    <li>Pilih bulan (bulan berjalan tidak bisa ditutup), klik <b>Hitung penalti</b> dan konfirmasi.</li>
+    <li>Sistem menghitung capaian tiap gudang yang punya target dan membuat penalti sesuai jenjang. Aman diulang: gudang yang sudah punya penalti di bulan itu dilewati.</li>
+    <li>Penalti berstatus <span class="pill p-merah">Aktif</span> dan otomatis ditambahkan ke <b>tagihan setor berikutnya</b> gudang tersebut.</li>
+  </ol>
+  <figure><img src="img/19-target-penalti.jpg"><figcaption>Gambar 8.3 Tab Riwayat penalti dengan filter bulan, status, dan eskalasi.</figcaption></figure>
+
+  <h2>Membatalkan penalti (sanggahan)</h2>
+  <ol class="langkah">
+    <li>Di tab Riwayat penalti, klik <b>Detail</b> pada penalti yang disanggah.</li>
+    <li>Tulis <b>alasan pembatalan</b> (minimal 10 karakter, mis. bencana dengan surat keterangan).</li>
+    <li>Klik <b>Batalkan penalti</b> dan konfirmasi. Status menjadi <span class="pill p-abu">Dibatalkan</span>; nama dan alasan dicatat permanen. Bila penalti sudah masuk tagihan yang belum lunas, nilai tagihan ikut dikurangi.</li>
+  </ol>
+  <div class="kotak awas">Penalti yang tagihannya <b>sudah lunas</b> tidak bisa dibatalkan di aplikasi; halaman detail akan menjelaskan hal ini. Berikan kredit manual pada setoran berikutnya.</div>
+  <figure class="kecil"><img src="img/22-penalti-detail.jpg"><figcaption>Gambar 8.4 Halaman detail penalti.</figcaption></figure>
+</section>
+
+<!-- ===================== 9. PERINGKAT ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 9 · Manajemen</div>
+  <h1 class="bab">Peringkat Gudang</h1>
+  <p class="lead">Skor komposit 0–100 dari enam KPI berbobot, dihitung dari tiga bulan terakhir yang sudah ditutup, untuk menentukan gudang mana yang layak ekspansi, dibina, atau dialihkelolakan.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard/peringkat · /peringkat/[id] · /[id]/catatan · /[id]/usulan</div>
+    <div><b>Dibuka oleh</b>Manajemen Pusat dan Auditor</div>
+  </div>
+
+  <h2>Enam KPI</h2>
+  <table>
+    <tr><th>KPI</th><th>Data mentah</th><th>Cara menjadi skor 0–100</th><th class="c">Bobot</th></tr>
+    <tr><td>Capaian target</td><td>Rata-rata capaian 3 bulan ditutup</td><td>Sama dengan persennya (maks 100)</td><td class="c">35</td></tr>
+    <tr><td>Perputaran stok</td><td>Karung keluar 30 hari ÷ rata-rata stok</td><td>1× per bulan = 100</td><td class="c">15</td></tr>
+    <tr><td>Akurasi opname</td><td>Rata-rata akurasi 90 hari</td><td>Sama dengan persennya</td><td class="c">10</td></tr>
+    <tr><td>Ketepatan setoran</td><td>Setoran lunas tepat waktu ÷ yang jatuh tempo</td><td>Sama dengan persennya</td><td class="c">20</td></tr>
+    <tr><td>Kerusakan</td><td>Karung rusak/kurang berat ÷ karung diterima</td><td>100 − (persen rusak × 10)</td><td class="c">10</td></tr>
+    <tr><td>Potensi pasar</td><td>Permintaan wilayah ÷ kapasitas gudang</td><td>Setara kapasitas atau lebih = 100</td><td class="c">10</td></tr>
+  </table>
+  <div class="kotak rumus">Skor komposit = Σ (skor KPI × bobot) ÷ Σ bobot</div>
+  <table>
+    <tr><th>Status</th><th>Syarat</th><th>Arti</th></tr>
+    <tr><td><span class="pill p-hijau">Hijau · Unggul</span></td><td>Skor ≥ 75</td><td>Layak ekspansi</td></tr>
+    <tr><td><span class="pill p-emas">Kuning · Perlu pembinaan</span></td><td>Skor 55–74</td><td>Pantauan ketat</td></tr>
+    <tr><td><span class="pill p-merah">Merah · Kritis</span></td><td>Skor &lt; 55, <b>atau</b> 2 penalti eskalasi dalam 3 bulan</td><td>Rekomendasi alih kelola</td></tr>
+  </table>
+
+  <h2>Isi layar peringkat</h2>
+  <figure><img src="img/23-peringkat.jpg"><figcaption>Gambar 9.1 Podium tiga teratas, sebaran status, dan peta panas KPI.</figcaption></figure>
+  <ul>
+    <li><b>Podium</b>: tiga gudang dengan skor tertinggi, cincin skor berwarna sesuai status.</li>
+    <li><b>Sebaran status</b>: jumlah gudang Hijau/Kuning/Merah; klik salah satu untuk menyaring papan.</li>
+    <li><b>Peta panas KPI</b>: skor tiap KPI per gudang; makin pekat makin baik. Arahkan kursor untuk nilai mentahnya. Kotak pucat = titik lemah.</li>
+  </ul>
+  <figure><img src="img/24-peringkat-papan.jpg"><figcaption>Gambar 9.2 Filter dan papan peringkat.</figcaption></figure>
+  <ul>
+    <li><b>Papan peringkat</b>: posisi, status, skor dengan bilah, dan enam bilah kecil per KPI.</li>
+    <li>Filter: cari nama/wilayah, status, <b>urutkan menurut</b> KPI tertentu (mis. siapa paling buruk dalam ketepatan setor).</li>
+  </ul>
+
+  <h2>Evaluasi satu gudang</h2>
+  <figure><img src="img/25-evaluasi.jpg"><figcaption>Gambar 9.3 Skor, posisi, kartu ringkas, dan radar KPI dibanding rata-rata jaringan.</figcaption></figure>
+  <ul>
+    <li><b>Radar KPI</b>: area hijau = gudang ini, garis emas putus-putus = rata-rata jaringan. Teks di samping skor menyebut KPI dengan ketertinggalan terbesar.</li>
+    <li>Grafik capaian 6 bulan, riwayat penalti (klik bulan untuk detail), catatan audit, dan riwayat keputusan.</li>
+  </ul>
+  <figure><img src="img/26-evaluasi-bawah.jpg"><figcaption>Gambar 9.4 Keputusan alih kelola dan catatan audit lapangan.</figcaption></figure>
+
+  <h2>Alur keputusan alih kelola</h2>
+  <ol class="langkah">
+    <li>(Auditor/Pusat) Klik <b>Tambah catatan</b> untuk mencatat temuan kunjungan lapangan (minimal 10 karakter).</li>
+    <li>(Auditor/Pusat) Klik <b>Ajukan usulan</b>, pilih salah satu: <b>Pertahankan pengelola</b>, <b>Ganti pengelola</b>, atau <b>Relokasi stok</b>, lalu tulis alasan (minimal 15 karakter).</li>
+    <li>Usulan tampil sebagai "Usulan menunggu" di halaman evaluasi. Hanya satu usulan yang boleh menunggu per gudang.</li>
+    <li>(Manajemen Pusat) Klik <b>Setujui</b> atau <b>Tolak</b>. Keputusan dicatat permanen dengan nama dan tanggal di riwayat keputusan.</li>
+  </ol>
+  <figure class="kecil"><img src="img/27-usulan.jpg"><figcaption>Gambar 9.5 Formulir usulan alih kelola (bila masih ada usulan menunggu, halaman ini menampilkan pemberitahuan).</figcaption></figure>
+</section>
+
+<!-- ===================== 10. PENGATURAN ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Bab 10 · Manajemen</div>
+  <h1 class="bab">Pengaturan</h1>
+  <p class="lead">Parameter yang memengaruhi perhitungan di menu lain. Hanya Manajemen Pusat yang dapat membuka dan mengubahnya.</p>
+  <div class="meta-menu">
+    <div><b>Alamat</b>/dashboard/pengaturan · /gudang/[id] · /jenjang/[id] · /bobot</div>
+    <div><b>Dibuka oleh</b>Manajemen Pusat saja</div>
+  </div>
+  <figure><img src="img/28-pengaturan.jpg"><figcaption>Gambar 10.1 Tab Skema setoran gudang.</figcaption></figure>
+
+  <h2>Skema setoran gudang</h2>
+  <ol class="langkah">
+    <li>Cari gudang (nama/kode/wilayah) atau saring skema, lalu klik <b>Ubah</b>.</li>
+    <li>Atur <b>skema</b> (per transaksi/termin), <b>porsi pusat %</b>, <b>jadwal termin</b>, dan <b>ambang omzet</b> (khusus jadwal per capaian omzet).</li>
+    <li>Klik <b>Simpan skema</b>. Berlaku untuk tagihan berikutnya; tagihan lama tidak berubah.</li>
+  </ol>
+  <figure class="kecil"><img src="img/29-pengaturan-gudang.jpg"><figcaption>Gambar 10.2 Mengubah skema setoran satu gudang.</figcaption></figure>
+
+  <h2>Jenjang penalti</h2>
+  <p>Klik <b>Ubah</b> pada jenjang, atur nama, rentang capaian (dari–sampai %, tidak boleh tumpang tindih), denda tetap, potongan bagi hasil %, dan centang <b>Eskalasi</b> bila jenjang ini masuk evaluasi alih kelola. Perubahan berlaku untuk bulan yang ditutup setelahnya; penalti lama tidak dihitung ulang.</p>
+
+  <h2>Bobot KPI</h2>
+  <ol class="langkah">
+    <li>Buka tab <b>Bobot KPI</b> untuk melihat bobot saat ini, lalu klik <b>Ubah bobot</b>.</li>
+    <li>Ubah angka tiap KPI. Penghitung di bawah form menunjukkan total: hijau bila 100, merah bila belum.</li>
+    <li>Klik <b>Simpan bobot</b>. Bila total bukan 100, sistem menolak. Peringkat langsung dihitung ulang.</li>
+  </ol>
+  <figure class="kecil"><img src="img/30-bobot.jpg"><figcaption>Gambar 10.3 Formulir bobot KPI dengan penghitung total.</figcaption></figure>
+</section>
+
+<!-- ===================== LAMPIRAN ===================== -->
+<section class="bab-baru">
+  <div class="bab-no">Lampiran A</div>
+  <h1 class="bab">Hak akses per peran</h1>
+  <table>
+    <tr><th>Halaman / tindakan</th><th class="c">Manajemen Pusat</th><th class="c">Auditor / Finance</th><th class="c">Pengelola</th></tr>
+    <tr><td>Dashboard, Stok, Log Mutasi, Opname, Setoran, Target (melihat)</td><td class="c ya">Semua gudang</td><td class="c ya">Semua gudang</td><td class="c ya">Gudangnya</td></tr>
+    <tr><td>Catat mutasi (masuk, keluar, retur)</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c ya">Gudangnya</td></tr>
+    <tr><td>Kirim hasil stock opname</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c ya">Gudangnya</td></tr>
+    <tr><td>Verifikasi stock opname</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
+    <tr><td>Tandai penjualan lunas</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c ya">Gudangnya</td></tr>
+    <tr><td>Kirim bukti transfer setoran</td><td class="c tidak">-</td><td class="c tidak">-</td><td class="c ya">Gudangnya</td></tr>
+    <tr><td>Verifikasi bukti setoran</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
+    <tr><td>Buat tagihan termin</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
+    <tr><td>Tetapkan / ubah target</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
+    <tr><td>Tutup bulan &amp; hitung penalti</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
+    <tr><td>Batalkan penalti</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
+    <tr><td>Peringkat &amp; evaluasi gudang</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
+    <tr><td>Catatan audit, ajukan usulan alih kelola</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
+    <tr><td>Setujui / tolak usulan alih kelola</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
+    <tr><td>Pengaturan (skema, jenjang, bobot)</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
+    <tr><td>Unduh CSV mutasi dan setoran</td><td class="c ya">Semua gudang</td><td class="c ya">Semua gudang</td><td class="c ya">Gudangnya</td></tr>
+  </table>
+
+  </section>
+<section class="bab-baru">
+  <div class="bab-no">Lampiran B</div>
+  <h1 class="bab">Daftar status</h1>
+  <table>
+    <tr><th style="width:22%">Objek</th><th>Status dan artinya</th></tr>
+    <tr><td>Kondisi karung</td><td><span class="pill p-hijau">Baik</span> layak jual · <span class="pill p-merah">Rusak/basah</span> tidak boleh dijual · <span class="pill p-emas">Kurang berat</span> perlu perhatian</td></tr>
+    <tr><td>Stok</td><td><span class="pill p-hijau">Aman</span> · <span class="pill p-merah">Stok menipis</span> di bawah batas minimum · <span class="pill p-emas">Mengendap</span> melewati umur simpan</td></tr>
+    <tr><td>Opname</td><td><span class="pill p-biru">Menunggu verifikasi</span> · <span class="pill p-hijau">Diverifikasi (nama)</span></td></tr>
+    <tr><td>Setoran</td><td><span class="pill p-abu">Belum jatuh tempo</span> · <span class="pill p-merah">Terlambat</span> · <span class="pill p-biru">Menunggu verifikasi</span> · <span class="pill p-hijau">Lunas</span></td></tr>
+    <tr><td>Penalti</td><td><span class="pill p-merah">Aktif</span> akan/sudah ditagih · <span class="pill p-abu">Dibatalkan</span> dengan alasan</td></tr>
+    <tr><td>Gudang</td><td><span class="pill p-hijau">Unggul</span> · <span class="pill p-emas">Perlu pembinaan</span> · <span class="pill p-merah">Kritis</span></td></tr>
+    <tr><td>Usulan alih kelola</td><td><span class="pill p-biru">Menunggu persetujuan</span> · <span class="pill p-hijau">Disetujui</span> · <span class="pill p-abu">Ditolak</span></td></tr>
+  </table>
+</section>
+
+<section class="bab-baru">
+  <div class="bab-no">Lampiran C</div>
+  <h1 class="bab">Ringkasan rumus</h1>
+  <table>
+    <tr><th style="width:28%">Nilai</th><th>Rumus</th></tr>
+    <tr><td>Tonase</td><td>karung × 10 kg ÷ 1.000</td></tr>
+    <tr><td>Nilai penjualan</td><td>karung × harga per karung</td></tr>
+    <tr><td>Porsi pusat</td><td>omzet lunas × porsi pusat % gudang</td></tr>
+    <tr><td>Total setor</td><td>porsi pusat + penalti aktif yang belum ditagih</td></tr>
+    <tr><td>Jatuh tempo</td><td>Per transaksi: lunas + 2 hari · Termin harian: +1 hari · mingguan/omzet: +3 hari</td></tr>
+    <tr><td>Capaian target</td><td>rata-rata (terjual ÷ target karung, omzet ÷ target omzet) × 100, dibulatkan ke bawah</td></tr>
+    <tr><td>Proyeksi akhir bulan</td><td>(terjual ÷ tanggal hari ini) × jumlah hari dalam bulan</td></tr>
+    <tr><td>Penalti</td><td>denda tetap jenjang + potongan % × (omzet − porsi pusat)</td></tr>
+    <tr><td>Akurasi opname</td><td>(1 − |fisik − sistem| ÷ sistem) × 100%</td></tr>
+    <tr><td>Skor komposit</td><td>Σ (skor KPI × bobot) ÷ Σ bobot</td></tr>
+    <tr><td>Omzet vs bulan lalu</td><td>(omzet bulan ini − omzet bulan lalu s.d. tanggal yang sama) ÷ omzet bulan lalu s.d. tanggal yang sama</td></tr>
+  </table>
+
+  </section>
+<section class="bab-baru">
+  <div class="bab-no">Lampiran D</div>
+  <h1 class="bab">Istilah</h1>
+  <table>
+    <tr><th style="width:24%">Istilah</th><th>Arti</th></tr>
+    <tr><td>Batch</td><td>Satu kali penerimaan karung ke satu gudang; punya kode dan label QR sendiri.</td></tr>
+    <tr><td>Mutasi</td><td>Setiap perubahan jumlah karung: masuk, keluar, retur, atau penyesuaian opname.</td></tr>
+    <tr><td>FIFO</td><td>First in, first out: jual batch yang paling lama masuk lebih dulu.</td></tr>
+    <tr><td>Mengendap</td><td>Batch yang umurnya melewati batas umur simpan (bawaan 120 hari).</td></tr>
+    <tr><td>Stock opname</td><td>Penghitungan fisik karung untuk dicocokkan dengan sistem.</td></tr>
+    <tr><td>Bagi hasil</td><td>Pembagian omzet lunas antara pusat (porsi pusat) dan pengelola.</td></tr>
+    <tr><td>Termin</td><td>Setoran yang dikumpulkan berkala, bukan per transaksi.</td></tr>
+    <tr><td>Eskalasi</td><td>Penalti berat yang memasukkan gudang ke evaluasi alih kelola.</td></tr>
+    <tr><td>Alih kelola</td><td>Keputusan mengganti pengelola atau memindahkan stok dari gudang yang berkinerja buruk.</td></tr>
+  </table>
+</section>
+
+<section class="bab-baru">
+  <div class="bab-no">Lampiran E</div>
+  <h1 class="bab">Tanya jawab</h1>
+  <h3>Saya salah mencatat jumlah karung. Bagaimana memperbaikinya?</h3>
+  <p>Mutasi tidak bisa diedit supaya jejak audit tetap utuh. Untuk kelebihan karung keluar, catat <b>Retur</b> dengan alasan "koreksi input". Untuk selisih lain, kirim <b>stock opname</b>; setelah diverifikasi, stok disesuaikan.</p>
+  <h3>Kenapa tagihan setor saya bertambah?</h3>
+  <p>Ada penalti aktif dari bulan sebelumnya yang ditambahkan ke tagihan berikutnya. Buka detail setoran: bagian Rincian menunjukkan "Penalti ditambahkan" dan bulannya.</p>
+  <h3>Penjualan sudah saya catat, tapi tidak ada tagihan setor.</h3>
+  <p>Tagihan hanya dibuat setelah penjualan <b>lunas</b>. Cek tab <b>Penjualan belum lunas</b> di menu Setoran. Untuk gudang skema termin, tagihan dibuat oleh finance secara berkala.</p>
+  <h3>Bukti setor saya ditolak.</h3>
+  <p>Status tagihan kembali ke Belum jatuh tempo atau Terlambat. Pastikan nominal transfer sama dengan Total setor, lalu kirim ulang bukti dari halaman detail setoran.</p>
+  <h3>Kenapa gudang kami Merah padahal skornya di atas 55?</h3>
+  <p>Dua penalti tingkat eskalasi (capaian di bawah 75%) dalam tiga bulan terakhir langsung menjadikan status Merah, apa pun skornya.</p>
+  <h3>Data saya tidak muncul di tabel.</h3>
+  <p>Periksa lencana "<i>n</i> aktif" di kartu filter; klik <b>Reset</b> untuk menghapus semua filter. Periksa juga nomor halaman di bawah tabel.</p>
+  <h3>Bagaimana mengunduh data ke Excel?</h3>
+  <p>Di Log Mutasi dan Setoran, pasang filter lalu klik <b>Unduh CSV</b>. File memakai pemisah titik koma (;) dan dapat dibuka langsung di Excel.</p>
+
+  <div class="kotak info" style="margin-top:18pt">
+    <div class="judul">Kredit tampilan</div>
+    Tampilan dashboard memakai template DropX Admin karya DataDropX (datadropx.net) dengan palet warna AgroSawit. Sesuai lisensinya, kredit "Designed &amp; developed by DataDropX" tetap ditampilkan di bagian bawah aplikasi.
+  </div>
+</section>
+
+</body>
+</html>

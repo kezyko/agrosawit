@@ -60,7 +60,7 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
         <SearchField defaultValue={filter.q} placeholder="Kode batch, catatan, atau nama petugas" />
         {central ? <WarehouseSelect warehouses={warehouses} value={filter.warehouseId} /> : null}
         <SelectField name="jenis" label="Jenis mutasi" value={filter.type} options={Object.entries(MOVEMENT_TYPES).map(([value, label]) => ({ value, label }))} />
-        <SelectField name="produk" label="Jenis pupuk" value={filter.productId} allLabel="Semua jenis" options={products.map((p) => ({ value: p.id, label: p.name }))} />
+        {products.length > 1 ? <SelectField name="produk" label="Jenis pupuk" value={filter.productId} allLabel="Semua jenis" options={products.map((p) => ({ value: p.id, label: p.name }))} /> : null}
         <SelectField name="kondisi" label="Kondisi" value={filter.condition} options={[{ value: "BAIK", label: "Baik" }, { value: "RUSAK", label: "Rusak / basah" }, { value: "KURANG_BERAT", label: "Kurang berat" }]} />
         <DateField name="dari" label="Dari tanggal" value={str(sp, "dari")} />
         <DateField name="sampai" label="Sampai tanggal" value={str(sp, "sampai")} />
@@ -71,12 +71,12 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
         {rows.length === 0 ? (
           <Empty>Tidak ada mutasi pada filter ini.</Empty>
         ) : (
-          <Table caption="Log mutasi" head={["Waktu", "Jenis", "Pupuk", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti"]}>
+          <Table caption="Log mutasi" head={products.length > 1 ? ["Waktu", "Jenis", "Pupuk", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti"] : ["Waktu", "Jenis", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti"]}>
             {rows.map((m) => (
               <tr key={m.id}>
                 <td className="whitespace-nowrap">{tanggalJam(m.createdAt)}</td>
                 <td className="whitespace-nowrap font-semibold">{MOVEMENT_TYPES[m.type]}</td>
-                <td className="whitespace-nowrap">{m.product.name}</td>
+                {products.length > 1 ? <td className="whitespace-nowrap">{m.product.name}</td> : null}
                 <td className="whitespace-nowrap font-mono text-xs">{m.batch.code}</td>
                 <td className={`whitespace-nowrap font-semibold tabular-nums ${m.bagsDelta < 0 ? "text-destructive" : "text-success"}`}>
                   {m.bagsDelta > 0 ? "+" : ""}{num(m.bagsDelta)}

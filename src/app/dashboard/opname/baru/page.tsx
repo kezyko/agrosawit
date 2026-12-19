@@ -41,7 +41,7 @@ async function NewOpnamePage() {
           </div>
           <div>
             <label htmlFor="op-note" className={labelCls}>Catatan</label>
-            <input id="op-note" name="note" className={inputCls} placeholder="Contoh: 2 karung Urea basah di sisi timur" />
+            <input id="op-note" name="note" className={inputCls} placeholder="Contoh: 2 karung basah di sisi timur" />
           </div>
           <div className="sm:col-span-2">
             <label htmlFor="op-photo" className={labelCls}>Foto lembar hitung (opsional, maks 5 MB)</label>

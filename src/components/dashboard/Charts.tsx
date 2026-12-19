@@ -208,7 +208,7 @@ export function SalesTargetChart({ data }: { data: { month: string; bags: number
   );
 }
 
-/** Stok per jenis pupuk: layak jual dan rusak, batang horizontal bertumpuk. */
+/** Stok layak jual dan rusak per kategori (gudang, jenis, atau umur), batang horizontal bertumpuk. */
 export function StockByProductChart({ data }: { data: { name: string; good: number; damaged: number }[] }) {
   return (
     <div>

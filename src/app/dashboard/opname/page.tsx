@@ -83,7 +83,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
                   <td className="tabular-nums">{num(o.systemBags)}</td>
                   <td className="tabular-nums">{num(o.physicalBags)}</td>
                   <td className={`font-semibold tabular-nums ${diff ? "text-destructive" : ""}`}>{diff > 0 ? "+" : ""}{num(diff)}</td>
-                  <td className="tabular-nums">{opnameAccuracy(o.systemBags, o.physicalBags)}%</td>
+                  <td className="tabular-nums">{desimal(opnameAccuracy(o.systemBags, o.physicalBags))}%</td>
                   <td className="whitespace-nowrap">{o.countedBy.name}</td>
                   <td className="min-w-40 text-muted-foreground">
                     {o.note ?? "-"}

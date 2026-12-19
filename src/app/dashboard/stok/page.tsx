@@ -49,7 +49,7 @@ async function StockPage({ searchParams }: PageProps<"/dashboard/stok">) {
     <>
       <PageHeader
         title="Stok & batch"
-        description="Stok dihitung per karung; tonase dihitung otomatis dari bobot per karung tiap jenis pupuk."
+        description="Stok dihitung per karung; tonase dihitung otomatis dari bobot per karung."
         actions={
           <Link href="/dashboard/stok/mutasi-baru" className={buttonVariants()}>
             <Plus className="h-4 w-4" aria-hidden /> Catat mutasi
@@ -61,7 +61,7 @@ async function StockPage({ searchParams }: PageProps<"/dashboard/stok">) {
       <div className="kpi-grid mb-6">
         <Kpi icon={<Boxes className="h-4 w-4" />} label="Layak jual" value={`${num(totals.good)} karung`} sub={ton(totals.tons)} />
         <Kpi icon={<PackageX className="h-4 w-4" />} label="Rusak / basah" value={`${num(totals.bad)} karung`} tone={totals.bad ? "bad" : "good"} />
-        <Kpi icon={<AlertTriangle className="h-4 w-4" />} label="Jenis stok menipis" value={num(totals.low)} tone={totals.low ? "warn" : "good"} sub="di bawah batas minimum" />
+        <Kpi icon={<AlertTriangle className="h-4 w-4" />} label={products.length > 1 ? "Jenis stok menipis" : "Gudang stok menipis"} value={num(totals.low)} tone={totals.low ? "warn" : "good"} sub="di bawah batas minimum" />
         <Kpi icon={<Scale className="h-4 w-4" />} label="Karung mengendap" value={num(totals.aging)} tone={totals.aging ? "warn" : "good"} sub="melewati batas umur simpan" />
       </div>
 
@@ -99,19 +99,19 @@ function PositionTab({ sp, central, warehouses, products, rows, productId, pg }:
     <>
       <FilterForm active={countActive(sp, central ? keys : keys.slice(1))} resetHref="/dashboard/stok">
         {central ? <WarehouseSelect warehouses={warehouses} value={Number(str(sp, "gudang")) || undefined} /> : null}
-        <SelectField name="produk" label="Jenis pupuk" value={productId} allLabel="Semua jenis" options={products.map((p) => ({ value: p.id, label: p.name }))} />
+        {products.length > 1 ? <SelectField name="produk" label="Jenis pupuk" value={productId} allLabel="Semua jenis" options={products.map((p) => ({ value: p.id, label: p.name }))} /> : null}
         <SelectField name="status" label="Status stok" value={status} options={Object.entries(STOCK_STATUS).map(([value, label]) => ({ value, label }))} />
         <PerPageField value={pg.perPage} />
       </FilterForm>
-      <Card title="Posisi stok per jenis pupuk" description="Layak jual tidak termasuk karung rusak/basah.">
+      <Card title={products.length > 1 ? "Posisi stok per jenis pupuk" : "Posisi stok per gudang"} description={products.length > 1 ? "Layak jual tidak termasuk karung rusak/basah." : `${products[0]?.name ?? "Pupuk"} · ${products[0]?.bagWeightKg ?? 0} kg/karung. Layak jual tidak termasuk karung rusak/basah.`}>
         {pageRows.length === 0 ? (
           <Empty>Tidak ada stok yang cocok dengan filter.</Empty>
         ) : (
-          <Table caption="Posisi stok" head={["Gudang", "Jenis", "Layak jual", "Rusak", "Tonase", "Status"]}>
+          <Table caption="Posisi stok" head={products.length > 1 ? ["Gudang", "Jenis", "Layak jual", "Rusak", "Tonase", "Status"] : ["Gudang", "Layak jual", "Rusak", "Tonase", "Status"]}>
             {pageRows.map((r) => (
               <tr key={`${r.warehouse.id}-${r.product.id}`}>
                 <td className="whitespace-nowrap">{r.warehouse.name}</td>
-                <td className="whitespace-nowrap">{r.product.name} <span className="text-muted-foreground">· {r.product.bagWeightKg} kg</span></td>
+                {products.length > 1 ? <td className="whitespace-nowrap">{r.product.name} <span className="text-muted-foreground">· {r.product.bagWeightKg} kg</span></td> : null}
                 <td className="font-semibold tabular-nums">{num(r.goodBags)}</td>
                 <td className="tabular-nums">{r.damagedBags ? num(r.damagedBags) : "-"}</td>
                 <td className="tabular-nums">{ton(r.tons)}</td>
@@ -145,7 +145,7 @@ async function BatchTab({ sp, central, warehouses, products, warehouseId, produc
       <FilterForm hidden={{ tab: "batch" }} active={countActive(sp, central ? keys : keys.slice(1))} resetHref="/dashboard/stok?tab=batch">
         <SearchField defaultValue={q} placeholder="Kode batch atau sumber pasokan" />
         {central ? <WarehouseSelect warehouses={warehouses} value={warehouseId} /> : null}
-        <SelectField name="produk" label="Jenis pupuk" value={productId} allLabel="Semua jenis" options={products.map((p) => ({ value: p.id, label: p.name }))} />
+        {products.length > 1 ? <SelectField name="produk" label="Jenis pupuk" value={productId} allLabel="Semua jenis" options={products.map((p) => ({ value: p.id, label: p.name }))} /> : null}
         <SelectField name="kondisi" label="Kondisi" value={condition} options={[{ value: "BAIK", label: "Baik" }, { value: "RUSAK", label: "Rusak / basah" }, { value: "KURANG_BERAT", label: "Kurang berat" }]} />
         <DateField name="dari" label="Masuk dari" value={str(sp, "dari")} />
         <DateField name="sampai" label="Masuk sampai" value={str(sp, "sampai")} />
@@ -156,13 +156,13 @@ async function BatchTab({ sp, central, warehouses, products, warehouseId, produc
         {rows.length === 0 ? (
           <Empty>Tidak ada batch yang cocok dengan filter.</Empty>
         ) : (
-          <Table caption="Batch aktif" head={["Kode", "Jenis", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", ""]}>
+          <Table caption="Batch aktif" head={products.length > 1 ? ["Kode", "Jenis", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", ""] : ["Kode", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", ""]}>
             {rows.map((b) => {
               const age = umurHari(b.receivedAt);
               return (
                 <tr key={b.id}>
                   <td className="whitespace-nowrap font-mono text-xs">{b.code}</td>
-                  <td className="whitespace-nowrap">{b.product.name}</td>
+                  {products.length > 1 ? <td className="whitespace-nowrap">{b.product.name}</td> : null}
                   <td className="whitespace-nowrap">{b.warehouse.name}</td>
                   <td className="whitespace-nowrap">{tanggal(b.receivedAt)}</td>
                   <td className={`whitespace-nowrap tabular-nums ${age > b.product.agingDays ? "font-semibold text-destructive" : ""}`}>{age} hari</td>

@@ -268,3 +268,52 @@
   .kpi-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .kpi-grid > :last-child:nth-child(odd) { grid-column: auto; }
 }
+
+/* Tabel data di HP: tiap baris jadi kartu ringkas 2 kolom, label kecil di atas nilai */
+@media (max-width: 639px) {
+  .data-table thead { display: none; }
+  .data-table, .data-table tbody { display: block; width: 100%; }
+  .data-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem;
+    row-gap: 0.625rem;
+    margin-bottom: 0.625rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg, 0.75rem);
+    background: var(--background);
+  }
+  .data-table tbody tr:last-child { margin-bottom: 0; border-bottom-width: 1px; }
+  .data-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .data-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-family: var(--default-font-family, inherit);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted-foreground);
+  }
+  /* sel tanpa judul (kolom aksi) melebar penuh di bawah kartu */
+  .data-table tbody td[data-label=""] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    grid-column: 1 / -1;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--border);
+  }
+  .data-table tbody td[data-label=""]::before { content: none; }
+  .data-table tbody td[data-label=""]:empty { display: none; }
+}

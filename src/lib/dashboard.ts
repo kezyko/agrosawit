@@ -18,7 +18,7 @@ export async function dashboardDetail(warehouseId?: number) {
   const weeksStart = new Date(today.getTime() - 56 * DAY);
   weeksStart.setHours(0, 0, 0, 0);
 
-  const [sales, targets, stock, settlementByStatus, movements, recent, upcoming, pendingOpname, activeBatches, warehouses] =
+  const [sales, targets, stock, settlementByStatus, movements, recent, upcoming, pendingOpname, activeBatches, warehouses, liveBatches] =
     await Promise.all([
       db.sale.findMany({ where: { soldAt: { gte: sixStart }, ...wh }, select: { soldAt: true, totalBags: true, amount: true, warehouseId: true } }),
       db.monthlyTarget.findMany({ where: { month: { in: months }, ...wh } }),
@@ -27,7 +27,7 @@ export async function dashboardDetail(warehouseId?: number) {
       db.stockMovement.findMany({ where: { createdAt: { gte: weeksStart }, ...wh }, select: { type: true, bagsDelta: true, createdAt: true } }),
       db.stockMovement.findMany({
         where: wh,
-        include: { product: { select: { name: true } }, warehouse: { select: { name: true } }, user: { select: { name: true } } },
+        include: { product: { select: { name: true } }, batch: { select: { code: true } }, warehouse: { select: { name: true } }, user: { select: { name: true } } },
         orderBy: { createdAt: "desc" },
         take: 8,
       }),
@@ -40,6 +40,7 @@ export async function dashboardDetail(warehouseId?: number) {
       db.stockOpname.count({ where: { verifiedAt: null, ...wh } }),
       db.batch.count({ where: { currentBags: { gt: 0 }, ...wh } }),
       db.warehouse.findMany({ where: warehouseId ? { id: warehouseId } : undefined, select: { id: true, name: true } }),
+      db.batch.findMany({ where: { currentBags: { gt: 0 }, ...wh }, select: { receivedAt: true, currentBags: true, condition: true } }),
     ]);
 
   // Penjualan vs target per bulan (karung)
@@ -62,11 +63,48 @@ export async function dashboardDetail(warehouseId?: number) {
     .reduce((a, s) => a + s.amount, 0);
   const revenueDelta = lastSameDay ? ((thisMonth.revenue - lastSameDay) / lastSameDay) * 100 : null;
 
-  // Komposisi stok per jenis pupuk
-  const byProduct = stock.products.map((p) => {
-    const rows = stock.rows.filter((r) => r.product.id === p.id);
-    return { name: p.name, good: rows.reduce((a, r) => a + r.goodBags, 0), damaged: rows.reduce((a, r) => a + r.damagedBags, 0) };
+  // Komposisi stok: per gudang (semua gudang), per jenis pupuk (bila produk > 1),
+  // atau per umur batch (satu gudang, satu produk)
+  type StockBar = { name: string; good: number; damaged: number };
+  const sumRows = (rows: typeof stock.rows) => ({
+    good: rows.reduce((a, r) => a + r.goodBags, 0),
+    damaged: rows.reduce((a, r) => a + r.damagedBags, 0),
   });
+  let stockChart: { title: string; description: string; data: StockBar[] };
+  if (!warehouseId) {
+    stockChart = {
+      title: "Stok per gudang",
+      description: "Posisi saat ini, layak jual dan rusak.",
+      data: warehouses
+        .map((w) => ({ name: w.name.replace(/^Gudang /, ""), ...sumRows(stock.rows.filter((r) => r.warehouse.id === w.id)) }))
+        .sort((a, b) => b.good + b.damaged - (a.good + a.damaged)),
+    };
+  } else if (stock.products.length > 1) {
+    stockChart = {
+      title: "Stok per jenis pupuk",
+      description: "Posisi saat ini, layak jual dan rusak.",
+      data: stock.products.map((p) => ({ name: p.name, ...sumRows(stock.rows.filter((r) => r.product.id === p.id)) })),
+    };
+  } else {
+    const buckets = [
+      { name: "0–30 hari", max: 30 },
+      { name: "31–60 hari", max: 60 },
+      { name: "61–90 hari", max: 90 },
+      { name: "91–120 hari", max: 120 },
+      { name: "> 120 hari", max: Infinity },
+    ].map((b) => ({ ...b, good: 0, damaged: 0 }));
+    for (const b of liveBatches) {
+      const age = Math.floor((today.getTime() - b.receivedAt.getTime()) / DAY);
+      const bucket = buckets.find((x) => age <= x.max)!;
+      if (b.condition === "RUSAK") bucket.damaged += b.currentBags;
+      else bucket.good += b.currentBags;
+    }
+    stockChart = {
+      title: "Umur stok",
+      description: "Karung tersisa menurut umur batch. Jual yang paling lama lebih dulu.",
+      data: buckets.map(({ name, good, damaged }) => ({ name, good, damaged })),
+    };
+  }
 
   // Penjualan bulan berjalan per gudang
   const { start: monthStart } = monthRange(current);
@@ -101,7 +139,7 @@ export async function dashboardDetail(warehouseId?: number) {
     revenueLastMonth: lastMonth.revenue,
     revenueDelta,
     avgBagsPerDay: thisMonth.bags / daysSoFar,
-    byProduct,
+    stockChart,
     byWarehouse,
     weekly,
     settlements,

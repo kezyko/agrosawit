@@ -1,5 +1,5 @@
 // Primitif halaman dashboard di atas komponen template DropX Admin.
-import type { ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CheckCircle2, CircleAlert, Clock, Inbox, OctagonAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -109,11 +109,28 @@ export function Empty({ children }: { children: ReactNode }) {
   );
 }
 
-/** Tabel data template; bisa digulir ke samping di HP. */
+/** Beri tiap <td> atribut data-label dari judul kolom, untuk tampilan kartu di HP. */
+function labelCells(rows: ReactNode, head: ReactNode[]): ReactNode {
+  return Children.map(rows, (row) => {
+    if (!isValidElement<{ children?: ReactNode }>(row) || row.type !== "tr") return row;
+    let i = 0;
+    const cells = Children.map(row.props.children, (cell) => {
+      if (!isValidElement<{ "data-label"?: string }>(cell) || cell.type !== "td") return cell;
+      const h = head[i++];
+      return cloneElement(cell, { "data-label": typeof h === "string" ? h : "" });
+    });
+    return cloneElement(row, {}, cells);
+  });
+}
+
+/**
+ * Tabel data template. Di layar lebar berupa tabel biasa; di HP tiap baris
+ * menjadi kartu berisi pasangan label–nilai (lihat .data-table di globals.css).
+ */
 export function Table({ head, children, caption }: { head: ReactNode[]; children: ReactNode; caption?: string }) {
   return (
-    <div className="relative -mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-      <table className="data-table w-full min-w-[640px] border-collapse text-sm">
+    <div className="relative sm:-mx-5 sm:overflow-x-auto sm:px-5">
+      <table className="data-table w-full border-collapse text-sm sm:min-w-[640px]">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead>
           <tr className="border-b border-border text-left text-muted-foreground">
@@ -125,7 +142,7 @@ export function Table({ head, children, caption }: { head: ReactNode[]; children
           </tr>
         </thead>
         <tbody className="[&_td]:px-3 [&_td]:py-3 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_tr]:border-b [&_tr]:border-border [&_tr:hover]:bg-muted/40">
-          {children}
+          {labelCells(children, head)}
         </tbody>
       </table>
     </div>

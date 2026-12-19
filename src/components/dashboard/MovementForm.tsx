@@ -54,15 +54,23 @@ export function MovementForm({ warehouses, products, batches, lockedWarehouseId,
 
         {type === "MASUK" ? (
           <>
-            <div>
-              <label htmlFor="mv-prod" className={labelCls}>Jenis pupuk</label>
-              <select id="mv-prod" name="productId" required className={inputCls}>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </div>
+            {products.length > 1 ? (
+              <div>
+                <label htmlFor="mv-prod" className={labelCls}>Jenis pupuk</label>
+                <select id="mv-prod" name="productId" required className={inputCls}>
+                  {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <input type="hidden" name="productId" value={products[0]?.id ?? ""} />
+                <span className={labelCls}>Pupuk</span>
+                <p className="flex h-10 items-center rounded-lg border border-border bg-muted/40 px-3 text-sm">{products[0]?.name ?? "-"}</p>
+              </div>
+            )}
             <div>
               <label htmlFor="mv-src" className={labelCls}>Sumber pasokan</label>
-              <input id="mv-src" name="source" required className={inputCls} placeholder="Nama pabrik / distributor" />
+              <input id="mv-src" name="source" required className={inputCls} placeholder="Contoh: Kiriman Pusat AgroSawit" />
             </div>
           </>
         ) : (

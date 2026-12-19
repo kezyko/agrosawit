@@ -152,8 +152,8 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <Card title="Stok per jenis pupuk" description="Posisi saat ini, layak jual dan rusak." actions={<Link href="/dashboard/stok" className={linkCls}>Stok <ChevronRight className="h-4 w-4" aria-hidden /></Link>}>
-          <StockByProductChart data={detail.byProduct} />
+        <Card title={detail.stockChart.title} description={detail.stockChart.description} actions={<Link href="/dashboard/stok" className={linkCls}>Stok <ChevronRight className="h-4 w-4" aria-hidden /></Link>}>
+          <StockByProductChart data={detail.stockChart.data} />
         </Card>
         {network ? (
           <Card title={`Penjualan per gudang · ${bulan(data.month)}`} description="Karung terjual bulan berjalan, terbanyak di atas.">
@@ -190,12 +190,12 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
           {detail.recent.length === 0 ? (
             <Empty>Belum ada mutasi.</Empty>
           ) : (
-            <Table caption="Aktivitas terbaru" head={["Waktu", "Jenis", "Pupuk", "Karung", "Gudang · petugas"]}>
+            <Table caption="Aktivitas terbaru" head={["Waktu", "Jenis", "Batch", "Karung", "Gudang · petugas"]}>
               {detail.recent.map((m) => (
                 <tr key={m.id}>
                   <td className="whitespace-nowrap">{tanggalJam(m.createdAt)}</td>
                   <td className="whitespace-nowrap font-medium">{MOVE[m.type]}</td>
-                  <td className="whitespace-nowrap">{m.product.name}</td>
+                  <td className="whitespace-nowrap font-mono text-xs">{m.batch.code}</td>
                   <td className={cn("whitespace-nowrap font-semibold tabular-nums", m.bagsDelta < 0 ? "text-destructive" : "text-success")}>{m.bagsDelta > 0 ? "+" : ""}{num(m.bagsDelta)}</td>
                   <td className="whitespace-nowrap">
                     {m.warehouse.name}

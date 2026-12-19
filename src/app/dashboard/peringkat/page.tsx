@@ -119,7 +119,7 @@ async function RankingPage({ searchParams }: PageProps<"/dashboard/peringkat">) 
         </Card>
 
         <Card title="Peta panas KPI" description="Skor tiap KPI (0–100). Makin pekat makin baik; angka di bawah kolom adalah bobotnya.">
-          <div className="-mx-5 overflow-x-auto px-5">
+          <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
             <table className="w-full min-w-[560px] border-separate border-spacing-1 text-sm">
               <caption className="sr-only">Peta panas skor KPI per gudang</caption>
               <thead>

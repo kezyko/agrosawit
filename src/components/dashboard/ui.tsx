@@ -112,7 +112,7 @@ export function Empty({ children }: { children: ReactNode }) {
 /** Tabel data template; bisa digulir ke samping di HP. */
 export function Table({ head, children, caption }: { head: ReactNode[]; children: ReactNode; caption?: string }) {
   return (
-    <div className="relative -mx-5 overflow-x-auto px-5">
+    <div className="relative -mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
       <table className="data-table w-full min-w-[640px] border-collapse text-sm">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead>

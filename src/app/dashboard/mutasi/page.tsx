@@ -61,7 +61,7 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
         <PerPageField value={pg.perPage} />
       </FilterForm>
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="kpi-grid kpi-grid-3 mb-6">
         <Kpi icon={<ArrowDownToLine className="h-4 w-4" />} tone="good" label="Masuk" value={`${num(t("MASUK").bags)} karung`} sub={`${num(t("MASUK").count)} transaksi`} />
         <Kpi icon={<ArrowUpFromLine className="h-4 w-4" />} tone="warn" label="Keluar" value={`${num(Math.abs(t("KELUAR").bags))} karung`} sub={`${num(t("KELUAR").count)} transaksi`} />
         <Kpi icon={<Undo2 className="h-4 w-4" />} label="Retur & opname" value={`${num(t("RETUR").bags + t("OPNAME").bags)} karung`} sub={`${num(t("RETUR").count + t("OPNAME").count)} transaksi`} />

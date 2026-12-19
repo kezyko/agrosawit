@@ -58,7 +58,7 @@ async function StockPage({ searchParams }: PageProps<"/dashboard/stok">) {
       />
       <Flash sp={sp} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="kpi-grid mb-6">
         <Kpi icon={<Boxes className="h-4 w-4" />} label="Layak jual" value={`${num(totals.good)} karung`} sub={ton(totals.tons)} />
         <Kpi icon={<PackageX className="h-4 w-4" />} label="Rusak / basah" value={`${num(totals.bad)} karung`} tone={totals.bad ? "bad" : "good"} />
         <Kpi icon={<AlertTriangle className="h-4 w-4" />} label="Jenis stok menipis" value={num(totals.low)} tone={totals.low ? "warn" : "good"} sub="di bawah batas minimum" />

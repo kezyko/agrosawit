@@ -54,7 +54,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
       />
       <Flash sp={sp} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="kpi-grid kpi-grid-3 mb-6">
         <Kpi icon={<Clock className="h-4 w-4" />} label="Menunggu verifikasi" value={num(pending)} tone={pending ? "warn" : "good"} sub="opname belum diperiksa auditor" />
         <Kpi icon={<ClipboardCheck className="h-4 w-4" />} tone="info" label="Opname sesuai filter" value={num(total)} />
         <Kpi icon={<Target className="h-4 w-4" />} label="Rata-rata akurasi (halaman ini)" value={`${desimal(avgAcc)}%`} tone={avgAcc >= 99 ? "good" : "warn"} />

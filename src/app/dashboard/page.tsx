@@ -93,7 +93,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
       </FilterForm>
 
       {/* Baris 1: posisi bulan berjalan */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="kpi-grid">
         <GradientCard title="Stok fisik" value={`${num(data.totalBags)} karung`} sub={ton(data.totalTons)} icon={<Boxes className="h-4 w-4" />} />
         <GradientCard variant="olive" title={`Terjual ${bulan(data.month)}`} value={`${num(data.soldBags)} karung`} sub={`Omzet ${rupiahRingkas(data.revenue)}`} icon={<TrendingUp className="h-4 w-4" />} />
         <GradientCard
@@ -113,7 +113,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
       </div>
 
       {/* Baris 2: indikator operasional */}
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="kpi-grid mt-3 sm:mt-4">
         <Kpi
           tone={detail.revenueDelta === null || detail.revenueDelta >= 0 ? "good" : "warn"}
           icon={detail.revenueDelta !== null && detail.revenueDelta < 0 ? <TrendingDown className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}

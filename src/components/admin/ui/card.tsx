@@ -11,7 +11,7 @@ export function Card({ className, children, ...props }: React.HTMLAttributes<HTM
 
 export function CardHeader({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("px-5 pb-1 pt-5", className)} {...props}>
+    <div className={cn("px-4 pb-1 pt-4 sm:px-5 sm:pt-5", className)} {...props}>
       {children}
     </div>
   );
@@ -36,7 +36,7 @@ export function CardDescription({ className, children, ...props }: React.HTMLAtt
 
 export function CardContent({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("px-5 pb-5 pt-3", className)} {...props}>
+    <div className={cn("px-4 pb-4 pt-3 sm:px-5 sm:pb-5", className)} {...props}>
       {children}
     </div>
   );
@@ -44,7 +44,7 @@ export function CardContent({ className, children, ...props }: React.HTMLAttribu
 
 export function CardFooter({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("flex items-center border-t border-border px-5 py-3", className)} {...props}>
+    <div className={cn("flex items-center border-t border-border px-4 py-3 sm:px-5", className)} {...props}>
       {children}
     </div>
   );

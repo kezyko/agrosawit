@@ -60,7 +60,7 @@ async function SettlementPage({ searchParams }: PageProps<"/dashboard/setoran">)
       />
       <Flash sp={sp} />
 
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="kpi-grid mb-6">
         <Kpi icon={<CircleAlert className="h-4 w-4" />} label="Terlambat" value={rupiahRingkas(t("TERLAMBAT").amount)} tone={t("TERLAMBAT").count ? "bad" : "good"} sub={`${t("TERLAMBAT").count} tagihan`} />
         <Kpi icon={<Clock className="h-4 w-4" />} label="Menunggu verifikasi" tone="info" value={rupiahRingkas(t("MENUNGGU_VERIFIKASI").amount)} sub={`${t("MENUNGGU_VERIFIKASI").count} bukti`} />
         <Kpi icon={<CalendarClock className="h-4 w-4" />} label="Belum jatuh tempo" value={rupiahRingkas(t("BELUM_JATUH_TEMPO").amount)} tone="warn" sub={`${t("BELUM_JATUH_TEMPO").count} tagihan`} />

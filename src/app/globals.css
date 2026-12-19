@@ -250,3 +250,21 @@
     border-bottom-width: 0;
   }
 }
+
+/* Baris kartu statistik: 2 kolom di HP (kartu ganjil terakhir melebar), 4 di layar lebar */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.kpi-grid > :last-child:nth-child(odd) { grid-column: span 2; }
+@media (min-width: 640px) {
+  .kpi-grid { gap: 1rem; }
+  .kpi-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid-3 > :last-child:nth-child(odd) { grid-column: auto; }
+}
+@media (min-width: 1280px) {
+  .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpi-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid > :last-child:nth-child(odd) { grid-column: auto; }
+}

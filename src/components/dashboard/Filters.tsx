@@ -1,10 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
-import { buttonVariants } from "@/components/admin/ui/button";
+import { ChevronDown, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,10 +13,12 @@ import { cn } from "@/lib/utils";
 export function FilterForm({ children, hidden, resetHref, active = 0 }: { children: ReactNode; hidden?: Record<string, string | undefined>; resetHref?: string; active?: number }) {
   const router = useRouter();
   const pathname = usePathname();
+  // di HP filter dilipat agar kartu dan tabel langsung terlihat; di layar lebar selalu terbuka
+  const [open, setOpen] = useState(false);
   return (
     <form
       method="get"
-      className="mb-6 rounded-xl border border-border bg-card p-4 shadow-card"
+      className="mb-4 rounded-xl border border-border bg-card p-3 shadow-card sm:mb-6 sm:p-4"
       onSubmit={(e) => {
         // kirim hanya isian yang terisi agar URL tetap ringkas
         e.preventDefault();
@@ -27,27 +28,35 @@ export function FilterForm({ children, hidden, resetHref, active = 0 }: { childr
         router.push(qs ? `${pathname}?${qs}` : pathname);
       }}
       onChange={(e) => {
-        // kolom teks dikirim lewat Enter/tombol, sisanya langsung
+        // kolom teks dikirim lewat Enter, sisanya langsung
         if ((e.target as HTMLElement).getAttribute("type") !== "search") e.currentTarget.requestSubmit();
       }}
     >
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="flex items-center gap-2 text-sm font-semibold">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-controls="isi-filter"
+          className="-m-1 flex min-h-9 flex-1 items-center gap-2 rounded-lg p-1 text-left text-sm font-semibold sm:pointer-events-none"
+        >
           <SlidersHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden />
           Filter
           {active > 0 ? <span className="rounded-full bg-primary/10 px-2 py-0.5 text-2xs font-semibold text-primary">{active} aktif</span> : null}
-        </p>
+          <ChevronDown className={cn("ml-auto h-4 w-4 text-muted-foreground transition-transform sm:hidden", open && "rotate-180")} aria-hidden />
+        </button>
         {resetHref && active > 0 ? (
           <Link href={resetHref} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Reset filter
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Reset
           </Link>
         ) : null}
       </div>
       {hidden
         ? Object.entries(hidden).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))
         : null}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">{children}</div>
-      <button type="submit" className={cn(buttonVariants({ size: "sm" }), "mt-3 sm:hidden")}>Terapkan</button>
+      <div id="isi-filter" className={cn("mt-3 grid-cols-2 gap-3 sm:grid lg:grid-cols-4 xl:grid-cols-6", open ? "grid" : "hidden")}>
+        {children}
+      </div>
     </form>
   );
 }
@@ -55,7 +64,7 @@ export function FilterForm({ children, hidden, resetHref, active = 0 }: { childr
 /** Kolom pencarian teks dalam filter; dikirim dengan Enter. */
 export function SearchField({ defaultValue, placeholder, label = "Cari" }: { defaultValue?: string; placeholder: string; label?: string }) {
   return (
-    <div className="sm:col-span-2">
+    <div className="col-span-2">
       <label htmlFor="f-q" className="mb-1.5 block text-sm font-medium leading-none">{label}</label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />

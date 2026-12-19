@@ -50,6 +50,12 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
       />
       <Flash sp={sp} />
 
+      <div className="kpi-grid kpi-grid-3 mb-6">
+        <Kpi icon={<ArrowDownToLine className="h-4 w-4" />} tone="good" label="Masuk" value={`${num(t("MASUK").bags)} karung`} sub={`${num(t("MASUK").count)} transaksi`} />
+        <Kpi icon={<ArrowUpFromLine className="h-4 w-4" />} tone="warn" label="Keluar" value={`${num(Math.abs(t("KELUAR").bags))} karung`} sub={`${num(t("KELUAR").count)} transaksi`} />
+        <Kpi icon={<Undo2 className="h-4 w-4" />} label="Retur & opname" value={`${num(t("RETUR").bags + t("OPNAME").bags)} karung`} sub={`${num(t("RETUR").count + t("OPNAME").count)} transaksi`} />
+      </div>
+
       <FilterForm active={countActive(sp, central ? FILTER_KEYS : FILTER_KEYS.slice(1))} resetHref="/dashboard/mutasi">
         <SearchField defaultValue={filter.q} placeholder="Kode batch, catatan, atau nama petugas" />
         {central ? <WarehouseSelect warehouses={warehouses} value={filter.warehouseId} /> : null}
@@ -60,12 +66,6 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
         <DateField name="sampai" label="Sampai tanggal" value={str(sp, "sampai")} />
         <PerPageField value={pg.perPage} />
       </FilterForm>
-
-      <div className="kpi-grid kpi-grid-3 mb-6">
-        <Kpi icon={<ArrowDownToLine className="h-4 w-4" />} tone="good" label="Masuk" value={`${num(t("MASUK").bags)} karung`} sub={`${num(t("MASUK").count)} transaksi`} />
-        <Kpi icon={<ArrowUpFromLine className="h-4 w-4" />} tone="warn" label="Keluar" value={`${num(Math.abs(t("KELUAR").bags))} karung`} sub={`${num(t("KELUAR").count)} transaksi`} />
-        <Kpi icon={<Undo2 className="h-4 w-4" />} label="Retur & opname" value={`${num(t("RETUR").bags + t("OPNAME").bags)} karung`} sub={`${num(t("RETUR").count + t("OPNAME").count)} transaksi`} />
-      </div>
 
       <Card title="Riwayat mutasi" description="Terbaru di atas. Angka ringkasan di atas mengikuti filter yang aktif.">
         {rows.length === 0 ? (

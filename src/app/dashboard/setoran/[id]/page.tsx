@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canAccessWarehouse, requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { canAccessWarehouse, requirePermission } from "@/lib/auth";
 import { refreshOverdue } from "@/lib/data";
 import { settlementDetail } from "@/lib/lists";
 import { bulan, num, rupiah, tanggal, tanggalJam } from "@/lib/format";
@@ -13,14 +14,13 @@ import { ProofDialog } from "@/components/dashboard/ProofDialog";
 import { Card, DetailList, FormLayout, Hint, PageHeader, StatusBadge, Table, labelCls } from "@/components/dashboard/ui";
 
 async function SettlementDetailPage({ params }: PageProps<"/dashboard/setoran/[id]">) {
-  const user = await requireUser();
+  const user = await requirePermission("setoran.lihat");
   const { id } = await params;
   await refreshOverdue();
   const s = await settlementDetail(Number(id) || 0);
   if (!s || !canAccessWarehouse(user, s.warehouseId)) notFound();
-  const central = user.role !== "PENGELOLA";
-  const canUpload = !central && (s.status === "BELUM_JATUH_TEMPO" || s.status === "TERLAMBAT");
-  const canVerify = central && s.status === "MENUNGGU_VERIFIKASI";
+  const canUpload = can(user, "setoran.tambah") && (s.status === "BELUM_JATUH_TEMPO" || s.status === "TERLAMBAT");
+  const canVerify = can(user, "setoran.verifikasi") && s.status === "MENUNGGU_VERIFIKASI";
   const ref = s.sale ? s.sale.invoiceNo : `Termin ${tanggal(s.periodStart)} – ${tanggal(s.periodEnd)}`;
 
   return (

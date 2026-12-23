@@ -1,13 +1,12 @@
-import { getCurrentUser } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { filteredPoProducts, poBagsOut } from "@/lib/lists";
 import { periodLabel, poProductFilterFrom } from "@/lib/filters";
 import { num, tanggal } from "@/lib/format";
 import { pdfReport, pdfResponse } from "@/lib/pdf";
 
 export async function GET(req: Request) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Harus login", { status: 401 });
-  if (user.role !== "SUPER_ADMIN") return new Response("Tidak punya akses", { status: 403 });
+  const user = await apiUser("produk-po.lihat");
+  if (user instanceof Response) return user;
   // filter sama persis dengan halaman Produk PO
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const filter = poProductFilterFrom(sp);

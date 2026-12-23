@@ -1,11 +1,11 @@
-import { getCurrentUser } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { pagedSettlements } from "@/lib/lists";
 import { settlementFilterFrom } from "@/lib/filters";
 import { csvResponse, toCsv } from "@/lib/csv";
 
 export async function GET(req: Request) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Harus login", { status: 401 });
+  const user = await apiUser("setoran.lihat");
+  if (user instanceof Response) return user;
   // filter sama persis dengan tab Kewajiban setor
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const { rows } = await pagedSettlements(settlementFilterFrom(user, sp), { skip: 0, take: 20000 });

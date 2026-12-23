@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { isoDate } from "@/lib/format";
 import { PO_PRODUCT_NAMES, PO_SOURCES } from "@/lib/po";
 import { addPoProduct } from "../../actions";
@@ -10,7 +10,7 @@ import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
 import { FormLayout, Hint, PageHeader, inputCls, labelCls } from "@/components/dashboard/ui";
 
 async function NewPoProductPage() {
-  await requireRole("SUPER_ADMIN");
+  await requirePermission("produk-po.tambah");
   const today = isoDate(new Date());
 
   return (

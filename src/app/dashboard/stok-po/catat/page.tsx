@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { listPoProducts, poRecipients } from "@/lib/lists";
 import { isoDate, num } from "@/lib/format";
 import { poLabel } from "@/lib/po";
@@ -10,7 +11,7 @@ import { Empty, FormLayout, Hint, PageHeader } from "@/components/dashboard/ui";
 import { PoEntryForm } from "@/components/dashboard/PoEntryForm";
 
 async function NewPoEntryPage() {
-  const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+  const user = await requirePermission("stok-po.tambah");
   const [products, recipients] = await Promise.all([listPoProducts(), poRecipients()]);
 
   return (
@@ -27,8 +28,8 @@ async function NewPoEntryPage() {
       >
         {products.length === 0 ? (
           <div className="space-y-4">
-            <Empty>{user.role === "SUPER_ADMIN" ? "Belum ada produk PO. Tambahkan produknya dulu." : "Belum ada produk PO. Minta Super Admin menambahkannya."}</Empty>
-            {user.role === "SUPER_ADMIN" ? <Link href="/dashboard/produk-po/baru" className={buttonVariants()}>Tambah produk PO</Link> : null}
+            <Empty>{can(user, "produk-po.tambah") ? "Belum ada produk PO. Tambahkan produknya dulu." : "Belum ada produk PO. Minta Super Admin menambahkannya."}</Empty>
+            {can(user, "produk-po.tambah") ? <Link href="/dashboard/produk-po/baru" className={buttonVariants()}>Tambah produk PO</Link> : null}
           </div>
         ) : (
           <PoEntryForm

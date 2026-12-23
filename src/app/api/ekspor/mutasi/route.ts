@@ -1,12 +1,12 @@
-import { getCurrentUser } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { movementWhere } from "@/lib/lists";
 import { movementFilterFrom } from "@/lib/filters";
 import { csvResponse, toCsv } from "@/lib/csv";
 
 export async function GET(req: Request) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Harus login", { status: 401 });
+  const user = await apiUser("mutasi.lihat");
+  if (user instanceof Response) return user;
   // filter sama persis dengan halaman Log Mutasi
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const rows = await db.stockMovement.findMany({

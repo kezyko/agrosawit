@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { listPoProducts, pagedPoEntries } from "@/lib/lists";
 import { periodLabel, poFilterFrom } from "@/lib/filters";
 import { str } from "@/lib/params";
@@ -7,9 +7,8 @@ import { poLabel } from "@/lib/po";
 import { pdfReport, pdfResponse } from "@/lib/pdf";
 
 export async function GET(req: Request) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Harus login", { status: 401 });
-  if (user.role === "PENGELOLA") return new Response("Tidak punya akses", { status: 403 });
+  const user = await apiUser("stok-po.lihat");
+  if (user instanceof Response) return user;
   // filter sama persis dengan halaman Stok PO Pupuk
   const sp = Object.fromEntries(new URL(req.url).searchParams);
   const filter = poFilterFrom(sp);

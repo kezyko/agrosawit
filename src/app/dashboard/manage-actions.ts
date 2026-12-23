@@ -1,12 +1,13 @@
 "use server";
 
-// Edit dan hapus data yang sudah tercatat. Hanya Super Admin, dan setiap
+// Edit dan hapus data yang sudah tercatat. Butuh izin ubah pada menunya, dan setiap
 // perubahan jumlah ikut menyesuaikan stok serta tagihan dalam satu transaksi.
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import type { Permission } from "@/lib/access";
 import { guard, int, type ActionResult } from "@/lib/action-helpers";
 import { isoDate } from "@/lib/format";
 import { PO_PRODUCT_NAMES, PO_SOURCES, poLabel } from "@/lib/po";
@@ -22,9 +23,9 @@ const optional = (label: string, max: number) => z.string().trim().max(max, `${l
 const day = z.iso.date("Tanggal tidak valid");
 
 /** Periksa hak akses, validasi isian, lalu jalankan dalam satu transaksi. Galat membatalkan semuanya. */
-async function run<S extends z.ZodType>(schema: S, form: FormData, handler: Handler<z.output<S>>): Promise<ActionResult> {
+async function run<S extends z.ZodType>(permission: Permission, schema: S, form: FormData, handler: Handler<z.output<S>>): Promise<ActionResult> {
   return guard(async () => {
-    await requireRole("SUPER_ADMIN");
+    await requirePermission(permission);
     const input = schema.parse(Object.fromEntries(form));
     const message = await db.$transaction((tx) => handler(tx, input));
     revalidatePath("/dashboard", "layout");
@@ -91,7 +92,7 @@ async function removeSale(tx: Tx, saleId: number) {
 // ---------- Batch & mutasi ----------
 
 export async function updateBatch(_prev: ActionResult, form: FormData) {
-  return run(
+  return run("stok.ubah",
     z.object({ id, source: text("Sumber pasokan", 3, 120), receivedAt: day, condition: z.enum(["BAIK", "RUSAK", "KURANG_BERAT"]) }),
     form,
     async (tx, d) => {
@@ -104,11 +105,11 @@ export async function updateBatch(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteBatch(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, (tx, d) => removeBatch(tx, d.id));
+  return run("stok.ubah", z.object({ id }), form, (tx, d) => removeBatch(tx, d.id));
 }
 
 export async function updateMovement(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id, bags: int("Jumlah karung").max(1_000_000, "Jumlah karung terlalu besar").optional(), note: optional("Catatan", 255) }), form, async (tx, d) => {
+  return run("mutasi.ubah", z.object({ id, bags: int("Jumlah karung").max(1_000_000, "Jumlah karung terlalu besar").optional(), note: optional("Catatan", 255) }), form, async (tx, d) => {
     const m = found(await tx.stockMovement.findUnique({ where: { id: d.id } }));
     const editable = m.type === "MASUK" || m.type === "RETUR";
     const bags = editable && d.bags ? d.bags : m.bagsDelta;
@@ -119,7 +120,7 @@ export async function updateMovement(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteMovement(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("mutasi.ubah", z.object({ id }), form, async (tx, d) => {
     const m = found(await tx.stockMovement.findUnique({ where: { id: d.id } }));
     if (m.type === "MASUK") return removeBatch(tx, m.batchId);
     if (m.saleId) return removeSale(tx, m.saleId);
@@ -132,7 +133,7 @@ export async function deleteMovement(_prev: ActionResult, form: FormData) {
 // ---------- Opname ----------
 
 export async function updateOpname(_prev: ActionResult, form: FormData) {
-  return run(
+  return run("opname.ubah",
     z.object({ id, physicalBags: z.coerce.number().int().min(0, "Hitungan fisik tidak boleh negatif").optional(), note: optional("Catatan", 255) }),
     form,
     async (tx, d) => {
@@ -145,7 +146,7 @@ export async function updateOpname(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteOpname(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("opname.ubah", z.object({ id }), form, async (tx, d) => {
     found(await tx.stockOpname.findUnique({ where: { id: d.id } }));
     await tx.stockOpname.delete({ where: { id: d.id } });
     return "Opname dihapus";
@@ -155,7 +156,7 @@ export async function deleteOpname(_prev: ActionResult, form: FormData) {
 // ---------- Setoran & penjualan ----------
 
 export async function updateSettlement(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id, dueDate: day, centralShare: rupiahInt("Porsi pusat") }), form, async (tx, d) => {
+  return run("setoran.ubah", z.object({ id, dueDate: day, centralShare: rupiahInt("Porsi pusat") }), form, async (tx, d) => {
     const s = found(await tx.settlement.findUnique({ where: { id: d.id } }));
     if (s.status === "LUNAS" || s.status === "MENUNGGU_VERIFIKASI") throw new Error("Setoran yang sudah dibayar tidak bisa diubah");
     if (d.centralShare > s.grossRevenue) throw new Error("Porsi pusat tidak boleh melebihi omzet");
@@ -169,7 +170,7 @@ export async function updateSettlement(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteSettlement(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("setoran.ubah", z.object({ id }), form, async (tx, d) => {
     const s = found(await tx.settlement.findUnique({ where: { id: d.id } }));
     if (s.status === "LUNAS" || s.status === "MENUNGGU_VERIFIKASI") throw new Error("Setoran yang sudah dibayar tidak bisa dihapus");
     if (s.saleId) {
@@ -186,7 +187,7 @@ export async function deleteSettlement(_prev: ActionResult, form: FormData) {
 }
 
 export async function updateSale(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id, buyer: text("Nama pembeli", 3, 120), soldAt: day }), form, async (tx, d) => {
+  return run("setoran.ubah", z.object({ id, buyer: text("Nama pembeli", 3, 120), soldAt: day }), form, async (tx, d) => {
     const s = found(await tx.sale.findUnique({ where: { id: d.id } }));
     await tx.sale.update({ where: { id: s.id }, data: { buyer: d.buyer, soldAt: pastDay(d.soldAt, s.soldAt) } });
     return `Penjualan ${s.invoiceNo} diperbarui`;
@@ -194,13 +195,13 @@ export async function updateSale(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteSale(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, (tx, d) => removeSale(tx, d.id));
+  return run("setoran.ubah", z.object({ id }), form, (tx, d) => removeSale(tx, d.id));
 }
 
 // ---------- Target, penalti, jenjang ----------
 
 export async function deleteTarget(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("target.ubah", z.object({ id }), form, async (tx, d) => {
     found(await tx.monthlyTarget.findUnique({ where: { id: d.id } }));
     await tx.monthlyTarget.delete({ where: { id: d.id } });
     return "Target dihapus";
@@ -219,7 +220,7 @@ async function shiftPenaltyBill(tx: Tx, settlementId: number | null, diff: numbe
 }
 
 export async function updatePenalty(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id, fineAmount: rupiahInt("Denda"), shareCutAmount: rupiahInt("Potongan") }), form, async (tx, d) => {
+  return run("target.ubah", z.object({ id, fineAmount: rupiahInt("Denda"), shareCutAmount: rupiahInt("Potongan") }), form, async (tx, d) => {
     const p = await openPenalty(tx, d.id);
     if (p.status !== "AKTIF") throw new Error("Penalti yang sudah dibatalkan tidak bisa diubah");
     const totalAmount = d.fineAmount + d.shareCutAmount;
@@ -230,7 +231,7 @@ export async function updatePenalty(_prev: ActionResult, form: FormData) {
 }
 
 export async function deletePenalty(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("target.ubah", z.object({ id }), form, async (tx, d) => {
     const p = await openPenalty(tx, d.id);
     if (p.status === "AKTIF") await shiftPenaltyBill(tx, p.settlementId, -p.totalAmount);
     await tx.penalty.delete({ where: { id: p.id } });
@@ -239,7 +240,7 @@ export async function deletePenalty(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteTier(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("pengaturan.ubah", z.object({ id }), form, async (tx, d) => {
     const t = found(await tx.penaltyTier.findUnique({ where: { id: d.id } }));
     if ((await tx.penaltyTier.count()) <= 1) throw new Error("Minimal harus ada satu jenjang penalti");
     await tx.penaltyTier.delete({ where: { id: t.id } });
@@ -250,7 +251,7 @@ export async function deleteTier(_prev: ActionResult, form: FormData) {
 // ---------- Gudang ----------
 
 export async function updateWarehouse(_prev: ActionResult, form: FormData) {
-  return run(
+  return run("pengaturan.ubah",
     z.object({
       id,
       name: text("Nama gudang", 3, 120),
@@ -269,7 +270,7 @@ export async function updateWarehouse(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteWarehouse(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("pengaturan.ubah", z.object({ id }), form, async (tx, d) => {
     const w = found(
       await tx.warehouse.findUnique({
         where: { id: d.id },
@@ -287,7 +288,7 @@ export async function deleteWarehouse(_prev: ActionResult, form: FormData) {
 // ---------- Evaluasi ----------
 
 export async function updateAuditNote(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id, note: text("Catatan", 10, 2000) }), form, async (tx, d) => {
+  return run("peringkat.ubah", z.object({ id, note: text("Catatan", 10, 2000) }), form, async (tx, d) => {
     found(await tx.auditNote.findUnique({ where: { id: d.id } }));
     await tx.auditNote.update({ where: { id: d.id }, data: { note: d.note } });
     return "Catatan audit diperbarui";
@@ -295,7 +296,7 @@ export async function updateAuditNote(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteAuditNote(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("peringkat.ubah", z.object({ id }), form, async (tx, d) => {
     found(await tx.auditNote.findUnique({ where: { id: d.id } }));
     await tx.auditNote.delete({ where: { id: d.id } });
     return "Catatan audit dihapus";
@@ -309,7 +310,7 @@ async function pendingDecision(tx: Tx, decisionId: number) {
 }
 
 export async function updateDecision(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id, decision: z.enum(["PERTAHANKAN", "GANTI_PENGELOLA", "RELOKASI_STOK"]), reason: text("Alasan", 15, 2000) }), form, async (tx, d) => {
+  return run("peringkat.ubah", z.object({ id, decision: z.enum(["PERTAHANKAN", "GANTI_PENGELOLA", "RELOKASI_STOK"]), reason: text("Alasan", 15, 2000) }), form, async (tx, d) => {
     await pendingDecision(tx, d.id);
     await tx.takeoverDecision.update({ where: { id: d.id }, data: { decision: d.decision, reason: d.reason } });
     return "Usulan diperbarui";
@@ -317,7 +318,7 @@ export async function updateDecision(_prev: ActionResult, form: FormData) {
 }
 
 export async function deleteDecision(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("peringkat.ubah", z.object({ id }), form, async (tx, d) => {
     await pendingDecision(tx, d.id);
     await tx.takeoverDecision.delete({ where: { id: d.id } });
     return "Usulan dihapus";
@@ -342,7 +343,7 @@ async function outgoingEntry(tx: Tx, entryId: number) {
 }
 
 export async function updatePoEntry(_prev: ActionResult, form: FormData) {
-  return run(
+  return run("stok-po.ubah",
     z.object({
       id,
       bags: int("Jumlah karung").max(1_000_000, "Jumlah karung terlalu besar"),
@@ -365,7 +366,7 @@ export async function updatePoEntry(_prev: ActionResult, form: FormData) {
 }
 
 export async function deletePoEntry(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("stok-po.ubah", z.object({ id }), form, async (tx, d) => {
     const e = await outgoingEntry(tx, d.id);
     await shiftPoStock(tx, e.productId, e.bags);
     await tx.poEntry.delete({ where: { id: e.id } });
@@ -374,7 +375,7 @@ export async function deletePoEntry(_prev: ActionResult, form: FormData) {
 }
 
 export async function updatePoProduct(_prev: ActionResult, form: FormData) {
-  return run(
+  return run("produk-po.ubah",
     z.object({
       id,
       name: z.enum(PO_PRODUCT_NAMES, "Pilih nama produk"),
@@ -396,7 +397,7 @@ export async function updatePoProduct(_prev: ActionResult, form: FormData) {
         await tx.poEntry.update({ where: { id: entry.id }, data: { bags: d.orderBags, party: d.source, entryDate } });
       } else {
         // catatan masuknya pernah terhapus: buat ulang supaya stok kembali sesuai jumlah order
-        const user = await requireRole("SUPER_ADMIN");
+        const user = await requirePermission("produk-po.ubah");
         await shiftPoStock(tx, d.id, d.orderBags);
         await tx.poEntry.create({ data: { type: "MASUK", fromOrder: true, productId: d.id, bags: d.orderBags, party: d.source, entryDate, userId: user.id } });
       }
@@ -406,7 +407,7 @@ export async function updatePoProduct(_prev: ActionResult, form: FormData) {
 }
 
 export async function deletePoProduct(_prev: ActionResult, form: FormData) {
-  return run(z.object({ id }), form, async (tx, d) => {
+  return run("produk-po.ubah", z.object({ id }), form, async (tx, d) => {
     const p = found(await tx.poProduct.findUnique({ where: { id: d.id } }));
     const used = await tx.poEntry.count({ where: { productId: d.id, fromOrder: false } });
     if (used) throw new Error(`Produk ini masih punya ${used} catatan keluar. Hapus catatannya dulu di Stok PO Pupuk.`);

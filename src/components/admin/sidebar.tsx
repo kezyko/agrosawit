@@ -43,7 +43,7 @@ export function Sidebar() {
 
         <nav className="flex-1 overflow-y-auto px-4 py-5" aria-label="Menu dashboard">
           <div className="space-y-6">
-            {navFor(user.role).map((group) => (
+            {navFor(user).map((group) => (
               <div key={group.label}>
                 {!isCollapsed ? (
                   <p className="mb-1.5 px-3 text-xs font-medium text-muted-foreground">{group.label}</p>

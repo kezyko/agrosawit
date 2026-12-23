@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FileSignature, Gavel, MapPin, NotebookPen, Trophy, Wallet } from "lucide-react";
-import { requireRole } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { warehouseEvaluation } from "@/lib/data";
 import { bulan, num, rupiah, tanggal, tanggalJam } from "@/lib/format";
 import { decideDecision } from "../../actions";
@@ -20,7 +21,7 @@ const DECISION = { PERTAHANKAN: "Pertahankan pengelola", GANTI_PENGELOLA: "Ganti
 const KPI_LABEL = { target: "Target", turnover: "Perputaran", opname: "Opname", setoran: "Setoran", kerusakan: "Kerusakan", pasar: "Pasar" } as const;
 
 async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/peringkat/[id]">) {
-  const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+  const user = await requirePermission("peringkat.lihat");
   const { id } = await params;
   const sp = await searchParams;
   const ev = await warehouseEvaluation(Number(id) || 0);
@@ -40,7 +41,7 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
         description={`${w.region} · ${w.address} · Pengelola: ${ev.manager?.name ?? "belum ada"}`}
         back={{ href: "/dashboard/peringkat", label: "Kembali ke peringkat" }}
         actions={
-          <>
+          can(user, "peringkat.tambah") ? <>
             <Link href={`/dashboard/peringkat/${w.id}/catatan`} className={buttonVariants({ variant: "outline" })}>
               <NotebookPen className="h-4 w-4" aria-hidden /> Tambah catatan
             </Link>
@@ -49,7 +50,7 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
                 <FileSignature className="h-4 w-4" aria-hidden /> Ajukan usulan
               </Link>
             ) : null}
-          </>
+          </> : null
         }
       />
       <Flash sp={sp} />
@@ -89,7 +90,7 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
             <Table caption="Riwayat penalti" head={["Bulan", "Capaian", "Jenjang", "Total", "Status"]}>
               {ev.penalties.map((p) => (
                 <tr key={p.id}>
-                  <td className="whitespace-nowrap"><Link href={`/dashboard/target/penalti/${p.id}`} className="text-primary hover:underline">{bulan(p.month)}</Link></td>
+                  <td className="whitespace-nowrap">{can(user, "target.lihat") ? <Link href={`/dashboard/target/penalti/${p.id}`} className="text-primary hover:underline">{bulan(p.month)}</Link> : bulan(p.month)}</td>
                   <td className="tabular-nums">{p.achievementPct}%</td>
                   <td className="whitespace-nowrap">{p.tierLabel}</td>
                   <td className="whitespace-nowrap tabular-nums">{rupiah(p.totalAmount)}</td>
@@ -102,20 +103,20 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <Card title="Keputusan alih kelola" description="Usulan dibuat Auditor atau Super Admin, lalu diputuskan Super Admin.">
+        <Card title="Keputusan alih kelola" description="Usulan alih kelola gudang dan keputusannya.">
           {pending ? (
             <div className="mb-5 rounded-xl border border-info/30 bg-info/5 p-4">
               <p className="text-sm font-semibold">Usulan menunggu: {DECISION[pending.decision]}</p>
               <p className="mt-1 text-sm">{pending.reason}</p>
               <p className="mt-1 text-xs text-muted-foreground">Diajukan {pending.requestedBy.name} · {tanggal(pending.createdAt)}</p>
-              {user.role === "SUPER_ADMIN" ? (
+              {can(user, "peringkat.verifikasi") ? (
                 <ActionForm action={decideDecision} redirectTo={`/dashboard/peringkat/${w.id}`} className="mt-3 flex flex-wrap gap-2" confirm="Keputusan ini akan dicatat permanen. Lanjutkan?">
                   <input type="hidden" name="id" value={pending.id} />
                   <Submit name="decision" value="setuju" size="sm">Setujui</Submit>
                   <Submit name="decision" value="tolak" variant="danger" size="sm">Tolak</Submit>
                 </ActionForm>
               ) : null}
-              {user.role === "SUPER_ADMIN" ? (
+              {can(user, "peringkat.ubah") ? (
                 <div className="mt-3 border-t border-info/20 pt-3">
                   <RowActions
                     id={pending.id}
@@ -149,7 +150,7 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
           {ev.decisions.every((d) => d.status === "DIAJUKAN") && !pending ? <Empty>Belum ada keputusan untuk gudang ini.</Empty> : null}
         </Card>
 
-        <Card title="Catatan audit lapangan" actions={<Link href={`/dashboard/peringkat/${w.id}/catatan`} className={buttonVariants({ variant: "outline", size: "sm" })}>Tambah</Link>}>
+        <Card title="Catatan audit lapangan" actions={can(user, "peringkat.tambah") ? <Link href={`/dashboard/peringkat/${w.id}/catatan`} className={buttonVariants({ variant: "outline", size: "sm" })}>Tambah</Link> : null}>
           {ev.notes.length === 0 ? (
             <Empty>Belum ada catatan audit.</Empty>
           ) : (
@@ -158,7 +159,7 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
                 <li key={n.id} className="border-l-2 border-gold pl-4">
                   <p className="text-sm">{n.note}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{n.author.name} · {tanggalJam(n.createdAt)}</p>
-                  {user.role === "SUPER_ADMIN" ? (
+                  {can(user, "peringkat.ubah") ? (
                     <div className="mt-2 flex">
                       <RowActions
                         id={n.id}

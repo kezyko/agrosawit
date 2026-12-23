@@ -18,7 +18,8 @@ async function main() {
   const removed = await db.$transaction(async (tx) => {
     const old = await tx.user.findMany({ where: { deletedAt: null }, select: { id: true } });
     for (const u of old) await removeUser(tx, u.id);
-    await tx.user.create({ data: { name: process.env.ADMIN_NAME ?? "Super Admin", email, passwordHash, role: "SUPER_ADMIN" } });
+    const role = await tx.accessRole.findFirstOrThrow({ where: { isAdmin: true } });
+    await tx.user.create({ data: { name: process.env.ADMIN_NAME ?? "Super Admin", email, passwordHash, roleId: role.id } });
     return old.length;
   }, { timeout: 30000 });
   console.log(`${removed} akun dihapus, Super Admin ${email} dibuat.`);

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpFromLine, Boxes, Download, Plus } from "lucide-react";
-import { requireRole } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { listPoProducts, pagedPoEntries, poRecipients } from "@/lib/lists";
 import { poFilterFrom } from "@/lib/filters";
 import { countActive, paging, str, withParams } from "@/lib/params";
@@ -20,10 +21,10 @@ import { Tabs } from "@/components/dashboard/Tabs";
 import { Flash } from "@/components/dashboard/Flash";
 
 async function PoStockPage({ searchParams }: PageProps<"/dashboard/stok-po">) {
-  const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+  const user = await requirePermission("stok-po.lihat");
   const sp = await searchParams;
   const tab = str(sp, "tab") === "sisa" ? "sisa" : "riwayat";
-  const isAdmin = user.role === "SUPER_ADMIN";
+  const canEdit = can(user, "stok-po.ubah");
   const filter = poFilterFrom(sp);
   const pg = paging(sp);
   const [{ rows, total, bags }, products, recipients] = await Promise.all([
@@ -52,9 +53,11 @@ async function PoStockPage({ searchParams }: PageProps<"/dashboard/stok-po">) {
             <a href={`/api/ekspor/stok-po${exportQs}`} className={buttonVariants({ variant: "outline" })}>
               <Download className="h-4 w-4" aria-hidden /> Unduh PDF
             </a>
-            <Link href="/dashboard/stok-po/catat" className={buttonVariants()}>
-              <Plus className="h-4 w-4" aria-hidden /> Catat keluar
-            </Link>
+            {can(user, "stok-po.tambah") ? (
+              <Link href="/dashboard/stok-po/catat" className={buttonVariants()}>
+                <Plus className="h-4 w-4" aria-hidden /> Catat keluar
+              </Link>
+            ) : null}
           </>
         }
       />
@@ -80,7 +83,7 @@ async function PoStockPage({ searchParams }: PageProps<"/dashboard/stok-po">) {
             {rows.length === 0 ? (
               <Empty>{countActive(sp, keys) ? "Tidak ada catatan PO pada filter ini." : "Belum ada catatan PO keluar."}</Empty>
             ) : (
-              <Table caption="Riwayat PO keluar" head={["Tanggal keluar", "Produk", "Tanggal order", "Diambil dari", "Karung", "Tujuan", "Penerima", "Petugas", "Catatan", ...(isAdmin ? [""] : [])]}>
+              <Table caption="Riwayat PO keluar" head={["Tanggal keluar", "Produk", "Tanggal order", "Diambil dari", "Karung", "Tujuan", "Penerima", "Petugas", "Catatan", ...(canEdit ? [""] : [])]}>
                 {rows.map((e) => (
                   <tr key={e.id}>
                     <td className="whitespace-nowrap">{tanggal(e.entryDate)}</td>
@@ -92,7 +95,7 @@ async function PoStockPage({ searchParams }: PageProps<"/dashboard/stok-po">) {
                     <td className="min-w-20">{e.party}</td>
                     <td className="whitespace-nowrap">{e.user.name}</td>
                     <td className="min-w-20">{e.note ?? "-"}</td>
-                    {isAdmin ? (
+                    {canEdit ? (
                       <td>
                         <RowActions
                           id={e.id}

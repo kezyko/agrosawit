@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { bulan } from "@/lib/format";
 import { monthKey, previousMonths } from "@/lib/rules";
 import { closeMonth } from "../../actions";
@@ -10,7 +10,7 @@ import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
 import { FormLayout, Hint, PageHeader, inputCls, labelCls } from "@/components/dashboard/ui";
 
 async function CloseMonthPage() {
-  await requireRole("SUPER_ADMIN", "AUDITOR");
+  await requirePermission("target.verifikasi");
   const months = previousMonths(monthKey(new Date()), 6);
 
   return (

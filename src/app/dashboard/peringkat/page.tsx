@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight, Crown, Medal } from "lucide-react";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { listWeights, ranking, type RankingRow } from "@/lib/data";
 import { countActive, enumParam, paging, str } from "@/lib/params";
 import { desimal, num } from "@/lib/format";
@@ -37,7 +37,7 @@ function heat(score: number) {
 }
 
 async function RankingPage({ searchParams }: PageProps<"/dashboard/peringkat">) {
-  await requireRole("SUPER_ADMIN", "AUDITOR");
+  await requirePermission("peringkat.lihat");
   const sp = await searchParams;
   const [all, weights] = await Promise.all([ranking(), listWeights()]);
   const w = Object.fromEntries(weights.map((x) => [x.key, x.weight]));

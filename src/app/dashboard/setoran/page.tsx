@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { CalendarClock, ChevronRight, CircleAlert, Clock, Download, Plus, TrendingUp } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { cashProjection, listWarehouses, settlementTotals } from "@/lib/data";
 import { pagedSettlements, pagedUnpaidSales } from "@/lib/lists";
 import { SETTLEMENT_STATUS, settlementFilterFrom } from "@/lib/filters";
@@ -26,9 +27,9 @@ import { Flash } from "@/components/dashboard/Flash";
 type Ctx = { user: CurrentUser; sp: SearchParams; central: boolean; warehouses: Awaited<ReturnType<typeof listWarehouses>> };
 
 async function SettlementPage({ searchParams }: PageProps<"/dashboard/setoran">) {
-  const user = await requireUser();
+  const user = await requirePermission("setoran.lihat");
   const sp = await searchParams;
-  const central = user.role !== "PENGELOLA";
+  const central = !user.ownWarehouse;
   const tab = ({ belum: "belum", proyeksi: "proyeksi" } as const)[str(sp, "tab") ?? ""] ?? "kewajiban";
   const warehouseId = selectedWarehouse(user, sp);
 
@@ -52,7 +53,7 @@ async function SettlementPage({ searchParams }: PageProps<"/dashboard/setoran">)
             <a href={`/api/ekspor/setoran${withParams(sp, { tab: undefined, halaman: undefined, tampil: undefined, pesan: undefined })}`} className={buttonVariants({ variant: "outline" })}>
               <Download className="h-4 w-4" aria-hidden /> Unduh CSV
             </a>
-            {central ? (
+            {can(user, "setoran.verifikasi") ? (
               <Link href="/dashboard/setoran/termin" className={buttonVariants()}>
                 <Plus className="h-4 w-4" aria-hidden /> Buat tagihan termin
               </Link>
@@ -99,7 +100,7 @@ async function SettlementPage({ searchParams }: PageProps<"/dashboard/setoran">)
 const OBLIGATION_KEYS = ["gudang", "status", "skema", "q", "penalti", "dari", "sampai"];
 
 async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
-  const isAdmin = user.role === "SUPER_ADMIN";
+  const canEdit = can(user, "setoran.ubah");
   const filter = settlementFilterFrom(user, sp);
   const pg = paging(sp);
   const { rows, total, amount } = await pagedSettlements(filter, pg);
@@ -120,9 +121,10 @@ async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
         {rows.length === 0 ? (
           <Empty>Tidak ada tagihan pada filter ini.</Empty>
         ) : (
-          <Table caption="Buku kewajiban setor" head={["Gudang", "Referensi", "Jatuh tempo", "Omzet", "Porsi pusat", "Penalti", "Total setor", "Status", "", ...(isAdmin ? [""] : [])]}>
+          <Table caption="Buku kewajiban setor" head={["Gudang", "Referensi", "Jatuh tempo", "Omzet", "Porsi pusat", "Penalti", "Total setor", "Status", "", ...(canEdit ? [""] : [])]}>
             {rows.map((s) => {
-              const needsAction = central ? s.status === "MENUNGGU_VERIFIKASI" : s.status === "BELUM_JATUH_TEMPO" || s.status === "TERLAMBAT";
+              const canCheck = can(user, "setoran.verifikasi") && s.status === "MENUNGGU_VERIFIKASI";
+              const canPay = can(user, "setoran.tambah") && (s.status === "BELUM_JATUH_TEMPO" || s.status === "TERLAMBAT");
               return (
                 <tr key={s.id}>
                   <td className="whitespace-nowrap">{s.warehouse.name}</td>
@@ -136,12 +138,12 @@ async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
                   <td className="whitespace-nowrap font-semibold tabular-nums">{rupiah(s.amountDue)}</td>
                   <td><StatusBadge status={s.status} /></td>
                   <td className="text-right">
-                    <Link href={`/dashboard/setoran/${s.id}`} className={buttonVariants({ variant: needsAction ? "default" : "outline", size: "sm" })}>
-                      {needsAction ? (central ? "Periksa bukti" : "Kirim bukti") : "Detail"}
+                    <Link href={`/dashboard/setoran/${s.id}`} className={buttonVariants({ variant: canCheck || canPay ? "default" : "outline", size: "sm" })}>
+                      {canCheck ? "Periksa bukti" : canPay ? "Kirim bukti" : "Detail"}
                       <ChevronRight className="h-4 w-4" aria-hidden />
                     </Link>
                   </td>
-                  {isAdmin ? (
+                  {canEdit ? (
                     <td>
                       {s.status === "BELUM_JATUH_TEMPO" || s.status === "TERLAMBAT" ? (
                         <RowActions
@@ -175,7 +177,7 @@ async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
 const UNPAID_KEYS = ["gudang", "q", "dari", "sampai"];
 
 async function UnpaidTab({ user, sp, central, warehouses }: Ctx) {
-  const isAdmin = user.role === "SUPER_ADMIN";
+  const canEdit = can(user, "setoran.ubah");
   const pg = paging(sp);
   const q = str(sp, "q");
   const { rows, total, amount } = await pagedUnpaidSales(
@@ -195,7 +197,7 @@ async function UnpaidTab({ user, sp, central, warehouses }: Ctx) {
         {rows.length === 0 ? (
           <Empty>Tidak ada penjualan belum lunas pada filter ini.</Empty>
         ) : (
-          <Table caption="Penjualan belum lunas" head={["Faktur", "Gudang", "Pembeli", "Tanggal", "Karung", "Nilai", "", ...(isAdmin ? [""] : [])]}>
+          <Table caption="Penjualan belum lunas" head={["Faktur", "Gudang", "Pembeli", "Tanggal", "Karung", "Nilai", "", ...(canEdit ? [""] : [])]}>
             {rows.map((s) => (
               <tr key={s.id}>
                 <td className="whitespace-nowrap font-mono text-xs">{s.invoiceNo}</td>
@@ -205,12 +207,14 @@ async function UnpaidTab({ user, sp, central, warehouses }: Ctx) {
                 <td className="tabular-nums">{num(s.totalBags)}</td>
                 <td className="whitespace-nowrap tabular-nums">{rupiah(s.amount)}</td>
                 <td className="text-right">
-                  <ActionForm action={markSalePaid} redirectTo="/dashboard/setoran?tab=belum" confirm={`Tandai ${s.invoiceNo} sudah dibayar lunas?`}>
-                    <input type="hidden" name="saleId" value={s.id} />
-                    <Submit variant="secondary" size="sm">Tandai lunas</Submit>
-                  </ActionForm>
+                  {can(user, "setoran.tambah") ? (
+                    <ActionForm action={markSalePaid} redirectTo="/dashboard/setoran?tab=belum" confirm={`Tandai ${s.invoiceNo} sudah dibayar lunas?`}>
+                      <input type="hidden" name="saleId" value={s.id} />
+                      <Submit variant="secondary" size="sm">Tandai lunas</Submit>
+                    </ActionForm>
+                  ) : null}
                 </td>
-                {isAdmin ? (
+                {canEdit ? (
                   <td>
                     <RowActions
                       id={s.id}

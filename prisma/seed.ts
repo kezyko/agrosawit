@@ -98,8 +98,14 @@ async function main() {
   );
 
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  const admin = await db.user.create({ data: { name: "Rina Hutapea", email: "admin@agrosawit.id", passwordHash: hash, role: "SUPER_ADMIN" } });
-  const auditor = await db.user.create({ data: { name: "Dedi Kurniawan", email: "auditor@agrosawit.id", passwordHash: hash, role: "AUDITOR" } });
+  // peran bawaan dibuat oleh migrasi; dibuat ulang bila sudah dihapus lewat menu Hak Akses
+  const role = (name: string, permissions: string, data: { isAdmin?: boolean; ownWarehouse?: boolean } = {}) =>
+    db.accessRole.upsert({ where: { name }, update: {}, create: { name, permissions, ...data } });
+  const adminRole = await role("Super Admin", "", { isAdmin: true });
+  const auditorRole = await role("Auditor / Finance", "stok.lihat,stok.tambah,mutasi.lihat,opname.lihat,opname.tambah,opname.verifikasi,stok-po.lihat,stok-po.tambah,setoran.lihat,setoran.tambah,setoran.verifikasi,target.lihat,target.verifikasi,peringkat.lihat,peringkat.tambah");
+  const managerRole = await role("Pengelola Gudang", "stok.lihat,stok.tambah,mutasi.lihat,opname.lihat,opname.tambah,setoran.lihat,setoran.tambah,target.lihat", { ownWarehouse: true });
+  const admin = await db.user.create({ data: { name: "Rina Hutapea", email: "admin@agrosawit.id", passwordHash: hash, roleId: adminRole.id } });
+  const auditor = await db.user.create({ data: { name: "Dedi Kurniawan", email: "auditor@agrosawit.id", passwordHash: hash, roleId: auditorRole.id } });
   AUDITOR_ID = auditor.id;
   const managerNames = ["Fitriani", "Siti Rahma", "Bonar Simanjuntak", "Yusuf Hidayat", "Bu Titik", "Irawan"];
 
@@ -127,7 +133,7 @@ async function main() {
       data: {
         name: managerNames[wi],
         email: `${w.code.slice(3).toLowerCase()}@agrosawit.id`,
-        passwordHash: hash, role: "PENGELOLA", warehouseId: wh.id,
+        passwordHash: hash, roleId: managerRole.id, warehouseId: wh.id,
       },
     });
 

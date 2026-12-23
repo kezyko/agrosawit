@@ -1,5 +1,5 @@
 import "server-only";
-import { isoDate } from "./format";
+import { isoDate, tanggal } from "./format";
 import { db } from "./db";
 import { refreshOverdue } from "./data";
 import type { Prisma } from "@/generated/prisma/client";
@@ -53,7 +53,7 @@ export async function batchOptions(warehouseId?: number) {
     include: { product: { select: { name: true } } },
     orderBy: { receivedAt: "asc" },
   });
-  return rows.map((b) => ({ id: b.id, warehouseId: b.warehouseId, bags: b.currentBags, label: `${b.code} · ${b.product.name}` }));
+  return rows.map((b) => ({ id: b.id, warehouseId: b.warehouseId, bags: b.currentBags, label: `${b.code} · ${b.product.name} · masuk ${tanggal(b.receivedAt)}` }));
 }
 
 // ---------- Mutasi ----------

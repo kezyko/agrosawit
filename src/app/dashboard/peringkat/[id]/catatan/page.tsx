@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { addAuditNote } from "../../../actions";
 import { buttonVariants } from "@/components/admin/ui/button";
@@ -10,7 +10,7 @@ import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
 import { FormLayout, Hint, PageHeader, inputCls, labelCls } from "@/components/dashboard/ui";
 
 async function NotePage({ params }: PageProps<"/dashboard/peringkat/[id]/catatan">) {
-  await requireRole("SUPER_ADMIN", "AUDITOR");
+  await requirePermission("peringkat.tambah");
   const { id } = await params;
   const w = await db.warehouse.findUnique({ where: { id: Number(id) || 0 } });
   if (!w) notFound();

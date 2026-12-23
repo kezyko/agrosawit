@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpFromLine, Boxes, Download, PackagePlus, Plus } from "lucide-react";
-import { requireRole } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { filteredPoProducts, poBagsOut } from "@/lib/lists";
 import { poProductFilterFrom } from "@/lib/filters";
 import { countActive, paging, withParams } from "@/lib/params";
@@ -20,7 +21,8 @@ import { Card, Empty, Kpi, PageHeader, Table } from "@/components/dashboard/ui";
 const FILTER_KEYS = ["produk", "asal", "dari", "sampai"];
 
 async function PoProductPage({ searchParams }: PageProps<"/dashboard/produk-po">) {
-  await requireRole("SUPER_ADMIN");
+  const user = await requirePermission("produk-po.lihat");
+  const canEdit = can(user, "produk-po.ubah");
   const sp = await searchParams;
   const pg = paging(sp);
   const { name, source, from, to } = poProductFilterFrom(sp);
@@ -41,9 +43,11 @@ async function PoProductPage({ searchParams }: PageProps<"/dashboard/produk-po">
             <a href={`/api/ekspor/produk-po${exportQs}`} className={buttonVariants({ variant: "outline" })}>
               <Download className="h-4 w-4" aria-hidden /> Unduh PDF
             </a>
-            <Link href="/dashboard/produk-po/baru" className={buttonVariants()}>
-              <Plus className="h-4 w-4" aria-hidden /> Tambah produk
-            </Link>
+            {can(user, "produk-po.tambah") ? (
+              <Link href="/dashboard/produk-po/baru" className={buttonVariants()}>
+                <Plus className="h-4 w-4" aria-hidden /> Tambah produk
+              </Link>
+            ) : null}
           </>
         }
       />
@@ -67,7 +71,7 @@ async function PoProductPage({ searchParams }: PageProps<"/dashboard/produk-po">
         {products.length === 0 ? (
           <Empty>{active ? "Tidak ada produk PO pada filter ini." : "Belum ada produk PO. Klik Tambah produk untuk mencatat order pertama."}</Empty>
         ) : (
-          <Table caption="Daftar produk PO" head={["Nama produk", "Tanggal order", "Jumlah order", "Diambil dari", "Sisa stok", ""]}>
+          <Table caption="Daftar produk PO" head={["Nama produk", "Tanggal order", "Jumlah order", "Diambil dari", "Sisa stok", ...(canEdit ? [""] : [])]}>
             {products.slice(pg.skip, pg.skip + pg.take).map((p) => (
               <tr key={p.id}>
                 <td className="font-semibold">{p.name}</td>
@@ -75,22 +79,24 @@ async function PoProductPage({ searchParams }: PageProps<"/dashboard/produk-po">
                 <td className="whitespace-nowrap tabular-nums">{num(p.orderBags)} karung</td>
                 <td>{p.source || <span className="text-muted-foreground">Belum dipilih</span>}</td>
                 <td className="whitespace-nowrap font-semibold tabular-nums">{num(p.stockBags)} karung</td>
-                <td>
-                  <RowActions
-                    id={p.id}
-                    name={poLabel(p)}
-                    edit={{
-                      action: updatePoProduct,
-                      fields: [
-                        { name: "name", label: "Nama produk", type: "select", value: p.name, options: PO_PRODUCT_NAMES.map((n) => ({ value: n, label: n })) },
-                        { name: "orderDate", label: "Tanggal order", type: "date", value: isoDate(p.orderDate), required: true, max: isoDate(new Date()) },
-                        { name: "orderBags", label: "Jumlah order (karung)", type: "number", value: p.orderBags, required: true, min: 1, max: 1000000 },
-                        { name: "source", label: "Diambil dari", type: "select", value: p.source, required: true, options: [...(p.source ? [] : [{ value: "", label: "Pilih kantor" }]), ...PO_SOURCES.map((o) => ({ value: o, label: o }))] },
-                      ],
-                    }}
-                    remove={{ action: deletePoProduct, warning: "Produk hilang dari pilihan PO. Stok dari ordernya ikut dihapus. Produk yang sudah punya catatan keluar tidak bisa dihapus." }}
-                  />
-                </td>
+                {canEdit ? (
+                  <td>
+                    <RowActions
+                      id={p.id}
+                      name={poLabel(p)}
+                      edit={{
+                        action: updatePoProduct,
+                        fields: [
+                          { name: "name", label: "Nama produk", type: "select", value: p.name, options: PO_PRODUCT_NAMES.map((n) => ({ value: n, label: n })) },
+                          { name: "orderDate", label: "Tanggal order", type: "date", value: isoDate(p.orderDate), required: true, max: isoDate(new Date()) },
+                          { name: "orderBags", label: "Jumlah order (karung)", type: "number", value: p.orderBags, required: true, min: 1, max: 1000000 },
+                          { name: "source", label: "Diambil dari", type: "select", value: p.source, required: true, options: [...(p.source ? [] : [{ value: "", label: "Pilih kantor" }]), ...PO_SOURCES.map((o) => ({ value: o, label: o }))] },
+                        ],
+                      }}
+                      remove={{ action: deletePoProduct, warning: "Produk hilang dari pilihan PO. Stok dari ordernya ikut dihapus. Produk yang sudah punya catatan keluar tidak bisa dihapus." }}
+                    />
+                  </td>
+                ) : null}
               </tr>
             ))}
           </Table>

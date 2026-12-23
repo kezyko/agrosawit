@@ -82,6 +82,11 @@ export function UserMenu() {
               Keluar
             </button>
           </form>
+          {/* Wajib ada di antarmuka dan bertaut: lisensi DropX Admin, syarat 2 */}
+          <p className="border-t border-border px-2.5 pb-1 pt-2 text-2xs text-muted-foreground">
+            Designed &amp; developed by{" "}
+            <a href="https://datadropx.net" target="_blank" rel="noopener" className="underline hover:text-foreground">DataDropX</a>
+          </p>
         </div>
       ) : null}
     </div>

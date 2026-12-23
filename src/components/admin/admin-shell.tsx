@@ -15,7 +15,7 @@ export function AdminShell({
 }: {
   user: ShellUser;
   alertCount: number;
-  alertHref: string;
+  alertHref?: string;
   children: ReactNode;
 }) {
   return (

@@ -1,9 +1,8 @@
 "use client";
 
 import { createContext, use, useState, type ReactNode } from "react";
-import type { Role } from "./navigation";
 
-export type ShellUser = { name: string; email: string; role: Role; roleLabel: string; warehouseName: string | null };
+export type ShellUser = { name: string; email: string; isAdmin: boolean; permissions: string[]; roleLabel: string; warehouseName: string | null };
 
 type ShellState = {
   user: ShellUser;

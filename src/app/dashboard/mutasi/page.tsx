@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowDownToLine, ArrowUpFromLine, Download, Plus, Undo2 } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { listProducts, listWarehouses } from "@/lib/data";
 import { pagedMovements } from "@/lib/lists";
 import { MOVEMENT_TYPES, movementFilterFrom } from "@/lib/filters";
@@ -22,10 +23,10 @@ import { Flash } from "@/components/dashboard/Flash";
 const FILTER_KEYS = ["gudang", "jenis", "produk", "kondisi", "q", "dari", "sampai"];
 
 async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
-  const user = await requireUser();
+  const user = await requirePermission("mutasi.lihat");
   const sp = await searchParams;
-  const central = user.role !== "PENGELOLA";
-  const isAdmin = user.role === "SUPER_ADMIN";
+  const central = !user.ownWarehouse;
+  const canEdit = can(user, "mutasi.ubah");
   const filter = movementFilterFrom(user, sp);
   const pg = paging(sp);
   const [{ rows, total, byType }, warehouses, products] = await Promise.all([
@@ -46,9 +47,11 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
             <a href={`/api/ekspor/mutasi${exportQs}`} className={buttonVariants({ variant: "outline" })}>
               <Download className="h-4 w-4" aria-hidden /> Unduh CSV
             </a>
-            <Link href="/dashboard/stok/mutasi-baru" className={buttonVariants()}>
-              <Plus className="h-4 w-4" aria-hidden /> Catat mutasi
-            </Link>
+            {can(user, "stok.tambah") ? (
+              <Link href="/dashboard/stok/mutasi-baru" className={buttonVariants()}>
+                <Plus className="h-4 w-4" aria-hidden /> Catat mutasi
+              </Link>
+            ) : null}
           </>
         }
       />
@@ -75,7 +78,7 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
         {rows.length === 0 ? (
           <Empty>Tidak ada mutasi pada filter ini.</Empty>
         ) : (
-          <Table caption="Log mutasi" head={products.length > 1 ? ["Waktu", "Jenis", "Pupuk", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti", ...(isAdmin ? [""] : [])] : ["Waktu", "Jenis", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti", ...(isAdmin ? [""] : [])]}>
+          <Table caption="Log mutasi" head={products.length > 1 ? ["Waktu", "Jenis", "Pupuk", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti", ...(canEdit ? [""] : [])] : ["Waktu", "Jenis", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti", ...(canEdit ? [""] : [])]}>
             {rows.map((m) => (
               <tr key={m.id}>
                 <td className="whitespace-nowrap">{tanggalJam(m.createdAt)}</td>
@@ -91,7 +94,7 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
                   {m.condition !== "BAIK" ? <StatusBadge status={m.condition} /> : null} {m.note}
                 </td>
                 <td>{m.photoPath ? <ProofDialog file={m.photoPath} title={`Bukti mutasi ${m.batch.code}`} /> : "-"}</td>
-                {isAdmin ? (
+                {canEdit ? (
                   <td>
                     <RowActions
                       id={m.id}

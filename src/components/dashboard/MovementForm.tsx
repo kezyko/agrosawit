@@ -16,9 +16,9 @@ const TABS = [
   { key: "RETUR", label: "Retur" },
 ] as const;
 
-export function MovementForm({ warehouses, products, batches, lockedWarehouseId, initialType }: { warehouses: Opt[]; products: Opt[]; batches: BatchOpt[]; lockedWarehouseId?: number; initialType?: (typeof TABS)[number]["key"] }) {
+export function MovementForm({ warehouses, products, batches, lockedWarehouseId, initialType, initialBatchId }: { warehouses: Opt[]; products: Opt[]; batches: BatchOpt[]; lockedWarehouseId?: number; initialType?: (typeof TABS)[number]["key"]; initialBatchId?: number }) {
   const [type, setType] = useState<(typeof TABS)[number]["key"]>(initialType ?? "MASUK");
-  const [wh, setWh] = useState<number | undefined>(lockedWarehouseId ?? (warehouses.length === 1 ? warehouses[0].id : undefined));
+  const [wh, setWh] = useState<number | undefined>(lockedWarehouseId ?? batches.find((b) => b.id === initialBatchId)?.warehouseId ?? (warehouses.length === 1 ? warehouses[0].id : undefined));
   const myBatches = batches.filter((b) => b.warehouseId === wh);
 
   return (
@@ -76,9 +76,9 @@ export function MovementForm({ warehouses, products, batches, lockedWarehouseId,
         ) : (
           <div className="sm:col-span-2">
             <label htmlFor="mv-batch" className={labelCls}>Batch / tumpukan</label>
-            <select id="mv-batch" name="batchId" required className={inputCls} disabled={!wh}>
+            <select id="mv-batch" name="batchId" required className={inputCls} disabled={!wh} defaultValue={myBatches.some((b) => b.id === initialBatchId) ? initialBatchId : ""}>
               <option value="">{wh ? "Pilih batch" : "Pilih gudang dulu"}</option>
-              {myBatches.map((b) => <option key={b.id} value={b.id}>{b.label} · sisa {b.bags.toLocaleString("id-ID")}</option>)}
+              {myBatches.map((b, i) => <option key={b.id} value={b.id}>{b.label} · sisa {b.bags.toLocaleString("id-ID")}{i === 0 ? " (paling lama)" : ""}</option>)}
             </select>
           </div>
         )}

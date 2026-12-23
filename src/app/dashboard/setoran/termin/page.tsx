@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { listWarehouses } from "@/lib/data";
 import { rupiah } from "@/lib/format";
 import { createTerminSettlement } from "../../actions";
@@ -12,7 +12,7 @@ import { Empty, FormLayout, Hint, PageHeader } from "@/components/dashboard/ui";
 const SCHEDULE = { HARIAN: "Harian", MINGGUAN: "Mingguan", OMZET: "Per capaian omzet" } as const;
 
 async function TerminPage() {
-  await requireRole("SUPER_ADMIN", "AUDITOR");
+  await requirePermission("setoran.verifikasi");
   const termin = (await listWarehouses()).filter((w) => w.settlementMode === "TERMIN");
 
   return (

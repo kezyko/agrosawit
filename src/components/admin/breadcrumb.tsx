@@ -7,7 +7,7 @@ import { ChevronRight, Home } from "lucide-react";
 import { ROUTE_LABEL } from "./navigation";
 
 // segmen yang punya halaman sendiri; sisanya (mis. "penalti", "gudang") hanya label
-const LINKABLE = /^\/dashboard\/(stok|stok-po|produk-po|mutasi|opname|setoran|target|peringkat|pengaturan|pengguna)(\/\d+)?$/;
+const LINKABLE = /^\/dashboard\/(stok|stok-po|produk-po|mutasi|opname|setoran|target|peringkat|pengaturan|pengguna|hak-akses)(\/\d+)?$/;
 
 export function Breadcrumb() {
   const segments = usePathname().split("/").filter(Boolean).slice(1);

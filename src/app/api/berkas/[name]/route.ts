@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { getCurrentUser } from "@/lib/auth";
+import { apiUser } from "@/lib/auth";
 import { UPLOAD_DIR } from "@/lib/uploads";
 
 const MIME: Record<string, string> = {
@@ -10,10 +10,10 @@ const MIME: Record<string, string> = {
   pdf: "application/pdf",
 };
 
-// Bukti hanya bisa dibuka oleh pengguna yang login.
+// Bukti hanya bisa dibuka oleh pengguna yang boleh melihat salah satu menu asalnya.
 export async function GET(_req: Request, ctx: RouteContext<"/api/berkas/[name]">) {
-  const user = await getCurrentUser();
-  if (!user) return new Response("Harus login", { status: 401 });
+  const user = await apiUser("mutasi.lihat", "opname.lihat", "setoran.lihat");
+  if (user instanceof Response) return user;
   const { name } = await ctx.params;
   if (!/^[\w-]+\.(jpg|png|webp|pdf)$/.test(name)) return new Response("Tidak ditemukan", { status: 404 });
   try {

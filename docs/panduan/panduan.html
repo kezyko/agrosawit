@@ -150,14 +150,22 @@
   <h1 class="bab">Pengenalan</h1>
   <p class="lead">Dashboard Gudang AgroSawit memantau stok pupuk <b>AGROSAWIT NPK 12-6-32</b> (karung 10 kg) per karung di setiap gudang, penjualan, setoran bagi hasil ke pusat, target bulanan beserta penaltinya, dan peringkat kinerja gudang.</p>
 
-  <h2>Tiga peran pengguna</h2>
+  <h2>Hak akses bawaan</h2>
   <table>
     <tr><th style="width:24%">Peran</th><th>Tugas utama</th><th style="width:22%">Gudang yang terlihat</th></tr>
-    <tr><td><b>Manajemen Pusat</b><br><span class="kode">admin@…</span></td><td>Menetapkan target, mengatur skema setoran, jenjang penalti dan bobot KPI, membatalkan penalti, memutuskan usulan alih kelola.</td><td>Semua gudang</td></tr>
+    <tr><td><b>Super Admin</b> (Manajemen Pusat)<br><span class="kode">admin@…</span></td><td>Menetapkan target, mengatur skema setoran, jenjang penalti dan bobot KPI, membatalkan penalti, memutuskan usulan alih kelola.</td><td>Semua gudang</td></tr>
     <tr><td><b>Auditor / Finance</b><br><span class="kode">auditor@…</span></td><td>Memverifikasi bukti setoran dan stock opname, membuat tagihan termin, menutup bulan, menulis catatan audit, mengajukan usulan alih kelola.</td><td>Semua gudang</td></tr>
     <tr><td><b>Pengelola Gudang</b><br><span class="kode">jmb@…</span> dll.</td><td>Mencatat barang masuk, penjualan, retur, mengirim hasil opname, dan mengunggah bukti transfer setoran.</td><td>Hanya gudangnya sendiri</td></tr>
   </table>
-  <p>Tabel hak akses lengkap per tombol ada di <b>Lampiran A</b>.</p>
+  <p>Rincian per tombol untuk ketiganya ada di <b>Lampiran A</b>. Keterangan "Dibuka oleh" di tiap bab juga mengikuti hak akses bawaan ini.</p>
+  <h3>Menambah hak akses sendiri</h3>
+  <ol class="langkah">
+    <li>Super Admin membuka menu <b>Hak Akses</b>, lalu klik <b>Tambah hak akses</b>.</li>
+    <li>Isi nama, lalu pilih cakupan data: semua gudang, atau hanya gudang yang dikelola.</li>
+    <li>Centang menu dan tindakan yang diizinkan, lalu klik <b>Buat hak akses</b>. Mencentang tindakan otomatis mencentang <b>Lihat</b>.</li>
+    <li>Pasang ke akun lewat menu <b>Pengguna</b>.</li>
+  </ol>
+  <p>Perubahan centang langsung berlaku untuk semua akun yang memakainya. Hak akses yang masih dipakai akun tidak bisa dihapus, dan Super Admin tidak bisa diubah.</p>
 
   <h2>Masuk ke aplikasi</h2>
   <ol class="langkah">
@@ -167,7 +175,7 @@
     <li>Untuk keluar: klik nama Anda di pojok kanan atas, lalu <b>Keluar</b>.</li>
   </ol>
   <figure><img src="img/01-login.jpg"><figcaption>Gambar 1.1 Halaman masuk. Di lingkungan uji, akun demo ditampilkan di bawah form (sandi agrosawit123).</figcaption></figure>
-  <div class="kotak awas"><div class="judul">Bila halaman menolak akses</div>Membuka menu yang bukan hak peran Anda akan mengembalikan Anda ke Dashboard dengan pesan "Halaman tadi hanya untuk Manajemen Pusat atau Auditor". Membuka data gudang lain (sebagai pengelola) menampilkan halaman 404.</div>
+  <div class="kotak awas"><div class="judul">Bila halaman menolak akses</div>Membuka menu yang tidak dicentang untuk akun Anda akan mengembalikan Anda ke Dashboard dengan pesan "Halaman tadi tidak termasuk hak akses akun Anda". Membuka data gudang lain (sebagai pengelola) menampilkan halaman 404.</div>
 
   <h2>Tata letak layar</h2>
   <figure><img src="img/02-dashboard.jpg"><figcaption>Gambar 1.2 Kerangka layar: sidebar di kiri, header di atas, isi halaman di tengah.</figcaption></figure>
@@ -673,15 +681,16 @@
 <!-- ===================== LAMPIRAN ===================== -->
 <section class="bab-baru">
   <div class="bab-no">Lampiran A</div>
-  <h1 class="bab">Hak akses per peran</h1>
+  <h1 class="bab">Hak akses bawaan</h1>
+  <p>Tabel ini berlaku selama centangnya belum diubah di menu <b>Hak Akses</b>.</p>
   <table>
-    <tr><th>Halaman / tindakan</th><th class="c">Manajemen Pusat</th><th class="c">Auditor / Finance</th><th class="c">Pengelola</th></tr>
+    <tr><th>Halaman / tindakan</th><th class="c">Super Admin</th><th class="c">Auditor / Finance</th><th class="c">Pengelola</th></tr>
     <tr><td>Dashboard, Stok, Log Mutasi, Opname, Setoran, Target (melihat)</td><td class="c ya">Semua gudang</td><td class="c ya">Semua gudang</td><td class="c ya">Gudangnya</td></tr>
     <tr><td>Catat mutasi (masuk, keluar, retur)</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c ya">Gudangnya</td></tr>
     <tr><td>Kirim hasil stock opname</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c ya">Gudangnya</td></tr>
     <tr><td>Verifikasi stock opname</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
     <tr><td>Tandai penjualan lunas</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c ya">Gudangnya</td></tr>
-    <tr><td>Kirim bukti transfer setoran</td><td class="c tidak">-</td><td class="c tidak">-</td><td class="c ya">Gudangnya</td></tr>
+    <tr><td>Kirim bukti transfer setoran</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c ya">Gudangnya</td></tr>
     <tr><td>Verifikasi bukti setoran</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
     <tr><td>Buat tagihan termin</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
     <tr><td>Tetapkan / ubah target</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
@@ -691,6 +700,7 @@
     <tr><td>Catatan audit, ajukan usulan alih kelola</td><td class="c ya">Ya</td><td class="c ya">Ya</td><td class="c tidak">-</td></tr>
     <tr><td>Setujui / tolak usulan alih kelola</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
     <tr><td>Pengaturan (skema, jenjang, bobot)</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
+    <tr><td>Pengguna &amp; Hak Akses</td><td class="c ya">Ya</td><td class="c tidak">-</td><td class="c tidak">-</td></tr>
     <tr><td>Unduh CSV mutasi dan setoran</td><td class="c ya">Semua gudang</td><td class="c ya">Semua gudang</td><td class="c ya">Gudangnya</td></tr>
   </table>
 
@@ -766,7 +776,7 @@
 
   <div class="kotak info" style="margin-top:18pt">
     <div class="judul">Kredit tampilan</div>
-    Tampilan dashboard memakai template DropX Admin karya DataDropX (datadropx.net) dengan palet warna AgroSawit. Sesuai lisensinya, kredit "Designed &amp; developed by DataDropX" tetap ditampilkan di bagian bawah aplikasi.
+    Tampilan dashboard memakai template DropX Admin karya DataDropX (datadropx.net) dengan palet warna AgroSawit. Sesuai lisensinya, kredit "Designed &amp; developed by DataDropX" tetap ditampilkan di menu akun.
   </div>
 </section>
 

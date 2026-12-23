@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { ClipboardCheck, Clock, Plus, Target } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { listWarehouses } from "@/lib/data";
 import { pagedOpnames } from "@/lib/lists";
 import { countActive, dateParam, enumParam, paging, selectedWarehouse, str } from "@/lib/params";
@@ -24,11 +25,12 @@ import { Flash } from "@/components/dashboard/Flash";
 const FILTER_KEYS = ["gudang", "status", "selisih", "dari", "sampai"];
 
 async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
-  const user = await requireUser();
+  const user = await requirePermission("opname.lihat");
   const sp = await searchParams;
   const warehouseId = selectedWarehouse(user, sp);
-  const canVerify = user.role !== "PENGELOLA";
-  const isAdmin = user.role === "SUPER_ADMIN";
+  const central = !user.ownWarehouse;
+  const canVerify = can(user, "opname.verifikasi");
+  const canEdit = can(user, "opname.ubah");
   const pg = paging(sp);
   const [{ rows, total, pending }, warehouses] = await Promise.all([
     pagedOpnames(
@@ -41,7 +43,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
       },
       pg,
     ),
-    canVerify ? listWarehouses() : Promise.resolve([]),
+    central ? listWarehouses() : Promise.resolve([]),
   ]);
   const avgAcc = rows.length ? rows.reduce((s, o) => s + opnameAccuracy(o.systemBags, o.physicalBags), 0) / rows.length : 100;
 
@@ -50,11 +52,11 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
       <PageHeader
         title="Stock opname"
         description="Hitung fisik karung lalu kirim. Selisih baru memengaruhi stok setelah diverifikasi auditor."
-        actions={
+        actions={can(user, "opname.tambah") ? (
           <Link href="/dashboard/opname/baru" className={buttonVariants()}>
             <Plus className="h-4 w-4" aria-hidden /> Input opname
           </Link>
-        }
+        ) : null}
       />
       <Flash sp={sp} />
 
@@ -64,8 +66,8 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
         <Kpi icon={<Target className="h-4 w-4" />} label="Rata-rata akurasi (halaman ini)" value={`${desimal(avgAcc)}%`} tone={avgAcc >= 99 ? "good" : "warn"} />
       </div>
 
-      <FilterForm active={countActive(sp, canVerify ? FILTER_KEYS : FILTER_KEYS.slice(1))} resetHref="/dashboard/opname">
-        {canVerify ? <WarehouseSelect warehouses={warehouses} value={warehouseId} /> : null}
+      <FilterForm active={countActive(sp, central ? FILTER_KEYS : FILTER_KEYS.slice(1))} resetHref="/dashboard/opname">
+        {central ? <WarehouseSelect warehouses={warehouses} value={warehouseId} /> : null}
         <SelectField name="status" label="Status" value={str(sp, "status")} options={[{ value: "menunggu", label: "Menunggu verifikasi" }, { value: "terverifikasi", label: "Terverifikasi" }]} />
         <SelectField name="selisih" label="Selisih" value={str(sp, "selisih")} options={[{ value: "ya", label: "Hanya yang ada selisih" }]} />
         <DateField name="dari" label="Dari tanggal" value={str(sp, "dari")} />
@@ -77,7 +79,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
         {rows.length === 0 ? (
           <Empty>Tidak ada opname pada filter ini.</Empty>
         ) : (
-          <Table caption="Riwayat opname" head={["Waktu", "Gudang", "Sistem", "Fisik", "Selisih", "Akurasi", "Dihitung", "Catatan", "Status", ...(isAdmin ? [""] : [])]}>
+          <Table caption="Riwayat opname" head={["Waktu", "Gudang", "Sistem", "Fisik", "Selisih", "Akurasi", "Dihitung", "Catatan", "Status", ...(canEdit ? [""] : [])]}>
             {rows.map((o) => {
               const diff = o.physicalBags - o.systemBags;
               return (
@@ -105,7 +107,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
                       <StatusBadge status="MENUNGGU_VERIFIKASI" />
                     )}
                   </td>
-                  {isAdmin ? (
+                  {canEdit ? (
                     <td>
                       <RowActions
                         id={o.id}

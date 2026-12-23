@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { CalendarCheck, ChevronRight, Pencil, Plus } from "lucide-react";
-import { requireUser, type CurrentUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission, type CurrentUser } from "@/lib/auth";
 import { listTiers, listWarehouses, targetProgress } from "@/lib/data";
 import { pagedPenalties } from "@/lib/lists";
 import { countActive, enumParam, paging, selectedWarehouse, str, withParams, type SearchParams } from "@/lib/params";
@@ -19,21 +20,21 @@ import { Pagination } from "@/components/dashboard/Pagination";
 import { Tabs } from "@/components/dashboard/Tabs";
 import { Flash } from "@/components/dashboard/Flash";
 
-type Ctx = { user: CurrentUser; sp: SearchParams; central: boolean; isAdmin: boolean; warehouses: Awaited<ReturnType<typeof listWarehouses>>; months: string[] };
+type Ctx = { user: CurrentUser; sp: SearchParams; central: boolean; canEdit: boolean; warehouses: Awaited<ReturnType<typeof listWarehouses>>; months: string[] };
 
 const PROGRESS_STATUS = { tercapai: "Tercapai", peringatan: "Ada peringatan H-7/H-3", lambat: "Di bawah laju", kosong: "Target belum ditetapkan" } as const;
 
 async function TargetPage({ searchParams }: PageProps<"/dashboard/target">) {
-  const user = await requireUser();
+  const user = await requirePermission("target.lihat");
   const sp = await searchParams;
-  const central = user.role !== "PENGELOLA";
-  const isAdmin = user.role === "SUPER_ADMIN";
+  const central = !user.ownWarehouse;
+  const canEdit = can(user, "target.ubah");
   const tab = ({ penalti: "penalti", jenjang: "jenjang" } as const)[str(sp, "tab") ?? ""] ?? "capaian";
   const current = monthKey(new Date());
   const months = [current, ...previousMonths(current, 11)];
   const warehouses = central ? await listWarehouses() : [];
   const gudang = central ? str(sp, "gudang") : undefined;
-  const ctx: Ctx = { user, sp, central, isAdmin, warehouses, months };
+  const ctx: Ctx = { user, sp, central, canEdit, warehouses, months };
 
   return (
     <>
@@ -41,18 +42,18 @@ async function TargetPage({ searchParams }: PageProps<"/dashboard/target">) {
         title="Target & penalti"
         description="Capaian = rata-rata persentase karung dan omzet terhadap target. Penalti dihitung saat bulan ditutup."
         actions={
-          central ? (
-            <>
+          <>
+            {can(user, "target.verifikasi") ? (
               <Link href="/dashboard/target/tutup-bulan" className={buttonVariants({ variant: "outline" })}>
                 <CalendarCheck className="h-4 w-4" aria-hidden /> Tutup bulan
               </Link>
-              {isAdmin ? (
-                <Link href="/dashboard/target/baru" className={buttonVariants()}>
-                  <Plus className="h-4 w-4" aria-hidden /> Tetapkan target
-                </Link>
-              ) : null}
-            </>
-          ) : null
+            ) : null}
+            {can(user, "target.tambah") ? (
+              <Link href="/dashboard/target/baru" className={buttonVariants()}>
+                <Plus className="h-4 w-4" aria-hidden /> Tetapkan target
+              </Link>
+            ) : null}
+          </>
         }
       />
       <Flash sp={sp} />
@@ -66,12 +67,12 @@ async function TargetPage({ searchParams }: PageProps<"/dashboard/target">) {
       />
       {tab === "capaian" ? <ProgressTab {...ctx} /> : null}
       {tab === "penalti" ? <PenaltyTab {...ctx} /> : null}
-      {tab === "jenjang" ? <TierTab isAdmin={isAdmin} /> : null}
+      {tab === "jenjang" ? <TierTab canEdit={can(user, "pengaturan.lihat")} /> : null}
     </>
   );
 }
 
-async function ProgressTab({ user, sp, central, isAdmin, warehouses, months }: Ctx) {
+async function ProgressTab({ user, sp, central, canEdit, warehouses, months }: Ctx) {
   const warehouseId = selectedWarehouse(user, sp);
   const month = months.find((m) => m === str(sp, "bulan")) ?? months[0];
   const status = enumParam(sp, "status", Object.keys(PROGRESS_STATUS) as (keyof typeof PROGRESS_STATUS)[]);
@@ -85,6 +86,7 @@ async function ProgressTab({ user, sp, central, isAdmin, warehouses, months }: C
     return !!p.warning && !p.warning.onTrack;
   });
   const pageRows = rows.slice(pg.skip, pg.skip + pg.take);
+  const canSet = can(user, "target.tambah");
   const keys = ["gudang", "bulan", "status"];
 
   return (
@@ -137,12 +139,14 @@ async function ProgressTab({ user, sp, central, isAdmin, warehouses, months }: C
               ) : (
                 <p className="mt-4 text-sm text-muted-foreground">Target {bulan(month)} belum ditetapkan.</p>
               )}
-              {isAdmin ? (
+              {canSet || canEdit ? (
                 <div className="mt-4 flex flex-wrap gap-2">
+                  {canSet ? (
                   <Link href={`/dashboard/target/baru?gudang=${p.warehouse.id}&bulan=${month}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
                     <Pencil className="h-3.5 w-3.5" aria-hidden /> {p.target ? "Edit" : "Tetapkan target"}
                   </Link>
-                  {p.target ? (
+                  ) : null}
+                  {canEdit && p.target ? (
                     <RowActions id={p.target.id} name={`target ${p.warehouse.name}`} remove={{ action: deleteTarget, warning: `Target ${bulan(month)} dihapus. Penalti yang sudah dihitung untuk bulan itu tidak berubah.` }} />
                   ) : null}
                 </div>
@@ -160,7 +164,7 @@ async function ProgressTab({ user, sp, central, isAdmin, warehouses, months }: C
 
 const PENALTY_KEYS = ["gudang", "bulan", "status", "eskalasi"];
 
-async function PenaltyTab({ user, sp, central, isAdmin, warehouses, months }: Ctx) {
+async function PenaltyTab({ user, sp, central, canEdit, warehouses, months }: Ctx) {
   const pg = paging(sp);
   const month = months.find((m) => m === str(sp, "bulan"));
   const { rows, total, activeAmount } = await pagedPenalties(
@@ -185,7 +189,7 @@ async function PenaltyTab({ user, sp, central, isAdmin, warehouses, months }: Ct
         {rows.length === 0 ? (
           <Empty>Tidak ada penalti pada filter ini.</Empty>
         ) : (
-          <Table caption="Riwayat penalti" head={["Bulan", "Gudang", "Capaian", "Jenjang", "Denda", "Potongan", "Total", "Status", "", ...(isAdmin ? [""] : [])]}>
+          <Table caption="Riwayat penalti" head={["Bulan", "Gudang", "Capaian", "Jenjang", "Denda", "Potongan", "Total", "Status", "", ...(canEdit ? [""] : [])]}>
             {rows.map((p) => (
               <tr key={p.id}>
                 <td className="whitespace-nowrap">{bulan(p.month)}</td>
@@ -201,7 +205,7 @@ async function PenaltyTab({ user, sp, central, isAdmin, warehouses, months }: Ct
                     Detail <ChevronRight className="h-4 w-4" aria-hidden />
                   </Link>
                 </td>
-                {isAdmin ? (
+                {canEdit ? (
                   <td>
                     {p.settlement?.status === "LUNAS" || p.settlement?.status === "MENUNGGU_VERIFIKASI" ? (
                       <span className="text-xs text-muted-foreground">Terkunci, sudah dibayar</span>
@@ -231,13 +235,13 @@ async function PenaltyTab({ user, sp, central, isAdmin, warehouses, months }: Ct
   );
 }
 
-async function TierTab({ isAdmin }: { isAdmin: boolean }) {
+async function TierTab({ canEdit }: { canEdit: boolean }) {
   const tiers = await listTiers();
   return (
     <Card
       title="Jenjang penalti"
       description="Total penalti = denda tetap + (potongan % × porsi pengelola dari omzet bulan itu), ditambahkan ke setoran berikutnya."
-      actions={isAdmin ? <Link href="/dashboard/pengaturan?tab=jenjang" className={buttonVariants({ variant: "outline", size: "sm" })}>Ubah di Pengaturan</Link> : null}
+      actions={canEdit ? <Link href="/dashboard/pengaturan?tab=jenjang" className={buttonVariants({ variant: "outline", size: "sm" })}>Buka di Pengaturan</Link> : null}
     >
       <Table caption="Jenjang penalti" head={["Capaian", "Jenjang", "Denda tetap", "Potong bagi hasil", "Eskalasi"]}>
         {tiers.map((t) => (

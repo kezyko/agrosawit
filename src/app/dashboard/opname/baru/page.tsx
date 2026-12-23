@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { listWarehouses } from "@/lib/data";
 import { recordOpname } from "../../actions";
 import { buttonVariants } from "@/components/admin/ui/button";
@@ -9,8 +9,8 @@ import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
 import { FormLayout, Hint, PageHeader, inputCls, labelCls } from "@/components/dashboard/ui";
 
 async function NewOpnamePage() {
-  const user = await requireUser();
-  const warehouses = user.role === "PENGELOLA" ? [] : await listWarehouses();
+  const user = await requirePermission("opname.tambah");
+  const warehouses = user.ownWarehouse ? [] : await listWarehouses();
 
   return (
     <>
@@ -24,7 +24,7 @@ async function NewOpnamePage() {
         }
       >
         <ActionForm action={recordOpname} redirectTo="/dashboard/opname" className="grid gap-4 sm:grid-cols-2">
-          {user.role === "PENGELOLA" ? (
+          {user.ownWarehouse ? (
             <input type="hidden" name="warehouseId" value={user.warehouseId ?? ""} />
           ) : (
             <div className="sm:col-span-2">

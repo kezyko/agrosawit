@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { done, fail, guard, int, type ActionResult } from "@/lib/action-helpers";
-import { canAccessWarehouse, requireRole, requireUser } from "@/lib/auth";
+import { canAccessWarehouse, requirePermission } from "@/lib/auth";
 import { saveUpload } from "@/lib/uploads";
 import { createSettlement, realtimeDueDate, terminDueDate } from "@/lib/settlement";
 import { achievementPct, computePenalty, monthKey, monthRange } from "@/lib/rules";
@@ -44,7 +44,7 @@ const movementSchema = z.discriminatedUnion("type", [
 
 export async function recordMovement(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireUser();
+    const user = await requirePermission("stok.tambah");
     const input = movementSchema.parse(Object.fromEntries(form));
     if (!canAccessWarehouse(user, input.warehouseId)) return fail("Anda tidak punya akses ke gudang ini");
     const photoPath = await saveUpload(form.get("photo"));
@@ -135,7 +135,7 @@ export async function recordMovement(_prev: ActionState, form: FormData): Promis
 
 export async function addPoProduct(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requirePermission("produk-po.tambah");
     const d = z
       .object({
         name: z.enum(PO_PRODUCT_NAMES, "Pilih nama produk"),
@@ -162,7 +162,7 @@ export async function addPoProduct(_prev: ActionState, form: FormData): Promise<
 // Karung masuk hanya lewat addPoProduct, jadi di sini cukup karung keluar.
 export async function recordPoOut(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+    const user = await requirePermission("stok-po.tambah");
     const { productId, bags, party, destination, ...d } = z
       .object({
         productId: int("Produk PO"),
@@ -197,7 +197,7 @@ export async function recordPoOut(_prev: ActionState, form: FormData): Promise<A
 
 export async function recordOpname(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireUser();
+    const user = await requirePermission("opname.tambah");
     const data = z
       .object({
         warehouseId: int("Gudang"),
@@ -220,7 +220,7 @@ export async function recordOpname(_prev: ActionState, form: FormData): Promise<
 
 export async function verifyOpname(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+    const user = await requirePermission("opname.verifikasi");
     const id = int("Opname").parse(form.get("id"));
     const op = await db.stockOpname.findUniqueOrThrow({ where: { id } });
     if (op.verifiedAt) return fail("Opname ini sudah diverifikasi");
@@ -250,7 +250,7 @@ export async function verifyOpname(_prev: ActionState, form: FormData): Promise<
 
 export async function markSalePaid(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireUser();
+    const user = await requirePermission("setoran.tambah");
     const id = int("Penjualan").parse(form.get("saleId"));
     const sale = await db.sale.findUniqueOrThrow({ where: { id }, include: { warehouse: true } });
     if (!canAccessWarehouse(user, sale.warehouseId)) return fail("Anda tidak punya akses ke gudang ini");
@@ -272,7 +272,7 @@ export async function markSalePaid(_prev: ActionState, form: FormData): Promise<
 /** Rekap penjualan lunas yang belum masuk tagihan termin menjadi satu kewajiban setor. */
 export async function createTerminSettlement(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    await requireRole("SUPER_ADMIN", "AUDITOR");
+    await requirePermission("setoran.verifikasi");
     const warehouseId = int("Gudang").parse(form.get("warehouseId"));
     const wh = await db.warehouse.findUniqueOrThrow({ where: { id: warehouseId } });
     if (wh.settlementMode !== "TERMIN") return fail("Gudang ini memakai setoran per transaksi");
@@ -302,7 +302,7 @@ export async function createTerminSettlement(_prev: ActionState, form: FormData)
 
 export async function uploadSettlementProof(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireUser();
+    const user = await requirePermission("setoran.tambah");
     const id = int("Setoran").parse(form.get("id"));
     const s = await db.settlement.findUniqueOrThrow({ where: { id } });
     if (!canAccessWarehouse(user, s.warehouseId)) return fail("Anda tidak punya akses ke gudang ini");
@@ -319,7 +319,7 @@ export async function uploadSettlementProof(_prev: ActionState, form: FormData):
 
 export async function verifySettlement(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+    const user = await requirePermission("setoran.verifikasi");
     const id = int("Setoran").parse(form.get("id"));
     const approve = form.get("decision") === "terima";
     const s = await db.settlement.findUniqueOrThrow({ where: { id } });
@@ -339,7 +339,7 @@ export async function verifySettlement(_prev: ActionState, form: FormData): Prom
 
 export async function saveTarget(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    await requireRole("SUPER_ADMIN");
+    await requirePermission("target.tambah");
     const data = z
       .object({
         warehouseId: int("Gudang"),
@@ -360,7 +360,7 @@ export async function saveTarget(_prev: ActionState, form: FormData): Promise<Ac
 /** Hitung penalti semua gudang untuk satu bulan yang sudah lewat. Aman dijalankan ulang. */
 export async function closeMonth(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    await requireRole("SUPER_ADMIN", "AUDITOR");
+    await requirePermission("target.verifikasi");
     const month = z.string().regex(/^\d{4}-\d{2}$/).parse(form.get("month"));
     if (month >= monthKey(new Date())) return fail("Bulan berjalan belum bisa ditutup");
     const { start, end } = monthRange(month);
@@ -392,7 +392,7 @@ export async function closeMonth(_prev: ActionState, form: FormData): Promise<Ac
 
 export async function overridePenalty(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requirePermission("target.ubah");
     const data = z
       .object({ id: int("Penalti"), reason: z.string().trim().min(10, "Alasan pembatalan minimal 10 karakter").max(255) })
       .parse(Object.fromEntries(form));
@@ -419,7 +419,7 @@ export async function overridePenalty(_prev: ActionState, form: FormData): Promi
 
 export async function saveWeights(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    await requireRole("SUPER_ADMIN");
+    await requirePermission("pengaturan.ubah");
     const weights = await db.kpiWeight.findMany();
     const values = weights.map((w) => ({ key: w.key, weight: z.coerce.number().int().min(0).max(100).parse(form.get(w.key)) }));
     const total = values.reduce((s, v) => s + v.weight, 0);
@@ -431,7 +431,7 @@ export async function saveWeights(_prev: ActionState, form: FormData): Promise<A
 
 export async function saveTier(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    await requireRole("SUPER_ADMIN");
+    await requirePermission("pengaturan.ubah");
     const d = z
       .object({
         id: int("Jenjang"),
@@ -454,7 +454,7 @@ export async function saveTier(_prev: ActionState, form: FormData): Promise<Acti
 
 export async function saveWarehouseScheme(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    await requireRole("SUPER_ADMIN");
+    await requirePermission("pengaturan.ubah");
     const d = z
       .object({
         id: int("Gudang"),
@@ -482,7 +482,7 @@ export async function saveWarehouseScheme(_prev: ActionState, form: FormData): P
 
 export async function addAuditNote(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+    const user = await requirePermission("peringkat.tambah");
     const d = z
       .object({ warehouseId: int("Gudang"), note: z.string().trim().min(10, "Catatan minimal 10 karakter").max(2000) })
       .parse(Object.fromEntries(form));
@@ -493,7 +493,7 @@ export async function addAuditNote(_prev: ActionState, form: FormData): Promise<
 
 export async function requestDecision(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+    const user = await requirePermission("peringkat.tambah");
     const d = z
       .object({
         warehouseId: int("Gudang"),
@@ -510,7 +510,7 @@ export async function requestDecision(_prev: ActionState, form: FormData): Promi
 
 export async function decideDecision(_prev: ActionState, form: FormData): Promise<ActionState> {
   return guard(async () => {
-    const user = await requireRole("SUPER_ADMIN");
+    const user = await requirePermission("peringkat.verifikasi");
     const id = int("Usulan").parse(form.get("id"));
     const approve = form.get("decision") === "setuju";
     const d = await db.takeoverDecision.findUniqueOrThrow({ where: { id } });

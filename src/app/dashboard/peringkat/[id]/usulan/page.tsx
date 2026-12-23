@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { requestDecision } from "../../../actions";
 import { buttonVariants } from "@/components/admin/ui/button";
@@ -16,7 +16,7 @@ const DECISION = {
 } as const;
 
 async function ProposalPage({ params }: PageProps<"/dashboard/peringkat/[id]/usulan">) {
-  await requireRole("SUPER_ADMIN", "AUDITOR");
+  await requirePermission("peringkat.tambah");
   const { id } = await params;
   const w = await db.warehouse.findUnique({ where: { id: Number(id) || 0 } });
   if (!w) notFound();

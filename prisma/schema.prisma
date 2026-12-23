@@ -11,12 +11,6 @@ datasource db {
   provider = "mysql"
 }
 
-enum Role {
-  SUPER_ADMIN
-  AUDITOR
-  PENGELOLA
-}
-
 enum SettlementMode {
   REALTIME // bagi hasil dipotong tiap penjualan lunas
   TERMIN // disetor berkala sesuai jadwal
@@ -75,7 +69,9 @@ model User {
   name         String     @db.VarChar(120)
   email        String     @unique @db.VarChar(160)
   passwordHash String     @db.VarChar(100)
-  role         Role
+  // null hanya untuk akun terhapus yang hak aksesnya sudah dihapus
+  roleId       Int?
+  role         AccessRole? @relation(fields: [roleId], references: [id])
   warehouseId  Int?
   warehouse    Warehouse? @relation(fields: [warehouseId], references: [id])
   active       Boolean    @default(true)
@@ -95,6 +91,22 @@ model User {
   poEntries        PoEntry[]
 
   @@index([warehouseId])
+  @@index([roleId])
+}
+
+// Hak akses yang bisa ditambah sendiri lewat menu Hak Akses.
+model AccessRole {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique @db.VarChar(60)
+  // Super Admin: semua izin, terkunci
+  isAdmin      Boolean  @default(false)
+  // hanya melihat data gudang yang dikelola
+  ownWarehouse Boolean  @default(false)
+  // daftar izin dipisah koma, lihat src/lib/access.ts
+  permissions  String   @db.Text
+  createdAt    DateTime @default(now())
+
+  users User[]
 }
 
 model Warehouse {

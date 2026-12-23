@@ -17,7 +17,7 @@ Seed membuat akun contoh dengan sandi yang tertulis di `prisma/seed.ts`. Untuk m
 ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run db:reset-akun
 ```
 
-Akun berikutnya dibuat di menu **Pengguna & Hak Akses** (khusus Super Admin). Akun yang punya riwayat transaksi dihapus dengan menyisakan namanya saja (`User.deletedAt`), agar riwayat stok dan setoran tetap utuh.
+Akun berikutnya dibuat di menu **Pengguna**; hak akses ditambah dan diatur lewat checkbox di menu **Hak Akses** (keduanya khusus Super Admin). Daftar izin ada di `src/lib/access.ts`; halaman, aksi, dan ekspor baru wajib memanggil `requirePermission`/`apiUser`. Akun yang punya riwayat transaksi dihapus dengan menyisakan namanya saja (`User.deletedAt`), agar riwayat stok dan setoran tetap utuh.
 
 Bukti foto/transfer disimpan di `storage/uploads/` (tidak di-commit) dan hanya bisa dibuka lewat `/api/berkas/<nama>` oleh pengguna yang sudah login.
 
@@ -25,7 +25,7 @@ Bukti foto/transfer disimpan di `storage/uploads/` (tidak di-commit) dan hanya b
 
 UI dashboard dan login memakai kerangka **DropX Admin** karya [DataDropX](https://datadropx.net) (sidebar ciut, header dengan pencarian menu Ctrl+K, tema terang/gelap, menu akun, breadcrumb, tabel data), dengan gaya visual mengikuti desain Figma **Venus Dashboard Builder 2021 (Free)**: kartu putih bersudut 20px, menu aktif blok ungu, tombol pil, dan satu kartu statistik bergradasi per baris utama. Komponennya ada di `src/components/admin/`, token warnanya di bagian bawah `src/app/globals.css`.
 
-Lisensi DropX Admin mewajibkan kredit **"Designed & developed by DataDropX"** beserta tautannya tetap terlihat di antarmuka (`BrandCredit` di `src/components/admin/footer.tsx`, tampil di footer dashboard dan login). Jangan dihapus. Template tidak boleh dijual ulang sebagai template; aplikasi yang dibangun dengannya boleh.
+Lisensi DropX Admin mewajibkan kredit **"Designed & developed by DataDropX"** beserta tautannya tetap terlihat di antarmuka (sekarang di bagian bawah menu akun, `src/components/admin/user-menu.tsx`). Jangan dihapus. Template tidak boleh dijual ulang sebagai template; aplikasi yang dibangun dengannya boleh.
 
 | Token | Terang | Gelap |
 |---|---|---|
@@ -59,7 +59,7 @@ Setiap menu: judul + tombol aksi utama, kartu statistik (kartu pertama disorot),
 | Data contoh | `prisma/seed.ts` |
 | Rumus bisnis (murni, tanpa DB) | `src/lib/rules.ts` |
 | Kueri baca | `src/lib/data.ts` |
-| Aksi tulis (server action + validasi zod + cek peran) | `src/app/dashboard/actions.ts` |
+| Aksi tulis (server action + validasi zod + cek izin) | `src/app/dashboard/actions.ts` |
 | Sesi & RBAC | `src/lib/session.ts` (JWT di cookie httpOnly 12 jam), `src/lib/auth.ts`, `src/proxy.ts` |
 | Ekspor | `src/app/api/ekspor/{mutasi,setoran}` (CSV `;` siap dibuka Excel), `src/app/api/ekspor/{stok-po,produk-po}` (PDF, tata letak di `src/lib/pdf.ts`) |
 
@@ -89,13 +89,15 @@ Tabel pengaturan: `PenaltyTier` (jenjang penalti) dan `KpiWeight` (bobot skor). 
 
 ## Halaman & hak akses
 
+Izin bawaan; bisa diubah atau ditambah di menu Hak Akses.
+
 | Halaman | Pusat | Auditor | Pengelola |
 |---|---|---|---|
 | Ringkasan: KPI, grafik 30 hari, peringatan stok/aging/H-7 | semua gudang | semua gudang | gudangnya |
-| Stok & Batch: posisi stok, batch FIFO, label QR, form mutasi | ✓ | ✓ | gudangnya |
+| Stok & Batch: posisi stok, batch FIFO, label QR (scan → halaman batch & urutan keluar), form mutasi | ✓ | ✓ | gudangnya |
 | Log Mutasi + unduh CSV | ✓ | ✓ | gudangnya |
 | Stock Opname: kirim hitungan, verifikasi | kirim + verifikasi | kirim + verifikasi | kirim |
-| Setoran: buku kewajiban, bukti transfer, verifikasi, rekap termin, proyeksi kas | verifikasi | verifikasi | unggah bukti |
+| Setoran: buku kewajiban, bukti transfer, verifikasi, rekap termin, proyeksi kas | unggah bukti + verifikasi | unggah bukti + verifikasi | unggah bukti |
 | Target & Penalti: progres, tutup bulan, sanggahan | atur target, batalkan penalti | tutup bulan | lihat |
 | Peringkat + Evaluasi alih kelola | ✓ putuskan | ✓ usulkan | – |
 | Pengaturan: skema setoran, jenjang penalti, bobot KPI | ✓ | – | – |
@@ -138,6 +140,9 @@ Penalti otomatis ditambahkan ke tagihan setor berikutnya. Pembatalan oleh Pusat 
 
 ## Belum dikerjakan
 - Ekspor PDF untuk Log Mutasi dan Setoran (sekarang CSV; PDF baru ada di menu PO).
-- Pemindai QR dari kamera HP (label QR sudah bisa dicetak).
 - Notifikasi H-7/H-3 ke WhatsApp/email (sekarang tampil di dashboard).
 - Penyesuaian opname per batch (sekarang selisih dibebankan ke batch terbesar).
+
+## Label QR batch
+
+QR berisi tautan `/dashboard/stok/batch/<kode>` (`src/app/dashboard/stok/batch/[code]`). Halaman itu menunjukkan apakah batch harus dikeluarkan sekarang (FIFO per gudang & jenis pupuk, batch rusak dikecualikan), umur, sisa, riwayat, dan tombol Jual/Retur dengan batch terpilih. Alamat di QR: `APP_URL` bila diisi; selain itu alamat yang sedang dibuka, atau IP jaringan komputer bila dibuka lewat localhost (`src/lib/app-url.ts`). Label lama yang dicetak sebelum fitur ini hanya berisi kode, jadi perlu dicetak ulang.

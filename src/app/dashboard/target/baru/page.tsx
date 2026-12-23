@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { listWarehouses } from "@/lib/data";
 import { intParam, str } from "@/lib/params";
@@ -12,7 +12,7 @@ import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
 import { FormLayout, Hint, PageHeader, inputCls, labelCls } from "@/components/dashboard/ui";
 
 async function NewTargetPage({ searchParams }: PageProps<"/dashboard/target/baru">) {
-  await requireRole("SUPER_ADMIN");
+  await requirePermission("target.tambah");
   const sp = await searchParams;
   const warehouseId = intParam(sp, "gudang");
   const month = /^\d{4}-\d{2}$/.test(str(sp, "bulan") ?? "") ? str(sp, "bulan")! : monthKey(new Date());

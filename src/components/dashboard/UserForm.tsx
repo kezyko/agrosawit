@@ -3,19 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/admin/ui/button";
-import type { Role } from "@/components/admin/navigation";
 import { createUser, updateUser } from "@/app/dashboard/pengguna/actions";
 import { ActionForm, Submit } from "./ActionForm";
 import { inputCls, labelCls } from "./ui";
 
-type Values = { id: number; name: string; email: string; role: Role; warehouseId: number | null; active: boolean };
+type Values = { id: number; name: string; email: string; roleId: number | null; warehouseId: number | null; active: boolean };
 
-export function UserForm({ user, isSelf = false, roles, warehouses }: { user?: Values; isSelf?: boolean; roles: { value: Role; label: string }[]; warehouses: { id: number; name: string }[] }) {
+export function UserForm({ user, isSelf = false, roles, warehouses }: { user?: Values; isSelf?: boolean; roles: { id: number; name: string; ownWarehouse: boolean }[]; warehouses: { id: number; name: string }[] }) {
   // isian dikendalikan state agar tidak hilang saat server menolak
   const [v, setV] = useState({
     name: user?.name ?? "",
     email: user?.email ?? "",
-    role: (user?.role ?? "") as Role | "",
+    roleId: String(user?.roleId ?? ""),
     warehouseId: String(user?.warehouseId ?? ""),
     active: user && !user.active ? "0" : "1",
     password: "",
@@ -46,16 +45,16 @@ export function UserForm({ user, isSelf = false, roles, warehouses }: { user?: V
 
       {isSelf ? (
         <>
-          <input type="hidden" name="role" value={v.role} />
+          <input type="hidden" name="roleId" value={v.roleId} />
           <p className="text-sm text-muted-foreground sm:col-span-2">Hak akses dan status akun Anda sendiri tidak bisa diubah, supaya selalu ada satu Super Admin aktif.</p>
         </>
       ) : (
         <>
           <div>
-            <label htmlFor="us-role" className={labelCls}>Hak akses</label>
-            <select {...bind("role")} required>
+            <label htmlFor="us-roleId" className={labelCls}>Hak akses</label>
+            <select {...bind("roleId")} required>
               <option value="">Pilih hak akses</option>
-              {roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+              {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
             </select>
           </div>
           <div>
@@ -65,7 +64,7 @@ export function UserForm({ user, isSelf = false, roles, warehouses }: { user?: V
               <option value="0">Nonaktif, tidak bisa login</option>
             </select>
           </div>
-          {v.role === "PENGELOLA" ? (
+          {roles.find((r) => String(r.id) === v.roleId)?.ownWarehouse ? (
             <div className="sm:col-span-2">
               <label htmlFor="us-warehouseId" className={labelCls}>Gudang yang dikelola</label>
               <select {...bind("warehouseId")} required>

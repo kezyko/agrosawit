@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { canAccessWarehouse, requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { canAccessWarehouse, requirePermission } from "@/lib/auth";
 import { penaltyDetail } from "@/lib/lists";
 import { bulan, rupiah, tanggal, tanggalJam } from "@/lib/format";
 import { overridePenalty } from "../../../actions";
@@ -11,11 +12,11 @@ import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
 import { DetailList, FormLayout, Hint, PageHeader, StatusBadge, inputCls, labelCls } from "@/components/dashboard/ui";
 
 async function PenaltyPage({ params }: PageProps<"/dashboard/target/penalti/[id]">) {
-  const user = await requireUser();
+  const user = await requirePermission("target.lihat");
   const { id } = await params;
   const p = await penaltyDetail(Number(id) || 0);
   if (!p || !canAccessWarehouse(user, p.warehouseId)) notFound();
-  const canOverride = user.role === "SUPER_ADMIN" && p.status === "AKTIF" && p.settlement?.status !== "LUNAS";
+  const canOverride = can(user, "target.ubah") && p.status === "AKTIF" && p.settlement?.status !== "LUNAS";
 
   return (
     <>
@@ -28,7 +29,7 @@ async function PenaltyPage({ params }: PageProps<"/dashboard/target/penalti/[id]
       <FormLayout
         aside={
           <Hint title="Sanggahan penalti">
-            Hanya Super Admin yang dapat membatalkan penalti, dengan alasan minimal 10 karakter. Bila penalti sudah masuk tagihan yang belum lunas, nilai tagihan ikut dikurangi.
+            Penalti hanya bisa dibatalkan akun yang diberi izin, dengan alasan minimal 10 karakter. Bila penalti sudah masuk tagihan yang belum lunas, nilai tagihan ikut dikurangi.
           </Hint>
         }
       >
@@ -41,7 +42,9 @@ async function PenaltyPage({ params }: PageProps<"/dashboard/target/penalti/[id]
               ["Dihitung", tanggalJam(p.createdAt)],
               [
                 "Masuk tagihan",
-                p.settlement ? (
+                p.settlement && !can(user, "setoran.lihat") ? (
+                  `Jatuh tempo ${tanggal(p.settlement.dueDate)}`
+                ) : p.settlement ? (
                   <Link key="s" href={`/dashboard/setoran/${p.settlement.id}`} className="text-primary hover:underline">
                     Jatuh tempo {tanggal(p.settlement.dueDate)}
                   </Link>
@@ -64,7 +67,7 @@ async function PenaltyPage({ params }: PageProps<"/dashboard/target/penalti/[id]
                 <Link href="/dashboard/target?tab=penalti" className={buttonVariants({ variant: "ghost" })}>Kembali</Link>
               </div>
             </ActionForm>
-          ) : user.role === "SUPER_ADMIN" && p.status === "AKTIF" ? (
+          ) : can(user, "target.ubah") && p.status === "AKTIF" ? (
             <p className="rounded-xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
               Penalti ini sudah dibayar lewat tagihan yang lunas, jadi tidak bisa dibatalkan di sini. Buat kredit manual pada setoran berikutnya bila perlu.
             </p>

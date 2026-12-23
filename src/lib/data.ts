@@ -424,7 +424,7 @@ export async function warehouseEvaluation(warehouseId: number) {
       orderBy: { createdAt: "desc" },
     }),
     ranking(),
-    db.user.findFirst({ where: { warehouseId, role: "PENGELOLA", active: true } }),
+    db.user.findFirst({ where: { warehouseId, role: { ownWarehouse: true }, active: true } }),
   ]);
   if (!warehouse) return null;
   const history = await Promise.all(
@@ -451,4 +451,9 @@ export async function warehouseEvaluation(warehouseId: number) {
     position: position + 1,
     total: rank.length,
   };
+}
+
+/** Pilihan hak akses untuk formulir dan filter pengguna; Super Admin di atas. */
+export function listRoles() {
+  return db.accessRole.findMany({ orderBy: [{ isAdmin: "desc" }, { name: "asc" }], select: { id: true, name: true, ownWarehouse: true } });
 }

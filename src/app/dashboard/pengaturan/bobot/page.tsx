@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { requireRole } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { listWeights } from "@/lib/data";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
 import { FormLayout, Hint, PageHeader } from "@/components/dashboard/ui";
 import { WeightForm } from "@/components/dashboard/WeightForm";
 
 async function WeightsPage() {
-  await requireRole("SUPER_ADMIN");
+  await requirePermission("pengaturan.ubah");
   const weights = await listWeights();
   return (
     <>

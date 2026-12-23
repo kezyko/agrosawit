@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AdminShell } from "@/components/admin/admin-shell";
-import { ROLE_LABEL, requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 
 export const metadata: Metadata = {
@@ -20,14 +21,15 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
 async function SessionShell({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   // lonceng notifikasi = setoran terlambat dalam lingkup gudang pengguna
-  const overdue = await db.settlement.count({
-    where: { status: "TERLAMBAT", ...(user.role === "PENGELOLA" ? { warehouseId: user.warehouseId ?? -1 } : {}) },
+  const seesSettlements = can(user, "setoran.lihat");
+  const overdue = !seesSettlements ? 0 : await db.settlement.count({
+    where: { status: "TERLAMBAT", ...(user.ownWarehouse ? { warehouseId: user.warehouseId ?? -1 } : {}) },
   });
   return (
     <AdminShell
-      user={{ name: user.name, email: user.email, role: user.role, roleLabel: ROLE_LABEL[user.role], warehouseName: user.warehouseName }}
+      user={{ name: user.name, email: user.email, isAdmin: user.isAdmin, permissions: user.permissions, roleLabel: user.roleName, warehouseName: user.warehouseName }}
       alertCount={overdue}
-      alertHref="/dashboard/setoran?status=TERLAMBAT"
+      alertHref={seesSettlements ? "/dashboard/setoran?status=TERLAMBAT" : undefined}
     >
       {children}
     </AdminShell>

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { AlertTriangle, Boxes, PackageX, Plus, QrCode, Scale } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/access";
+import { requirePermission } from "@/lib/auth";
 import { listProducts, listWarehouses, stockSummary } from "@/lib/data";
 import { pagedBatches } from "@/lib/lists";
 import { countActive, dateParam, enumParam, intParam, paging, selectedWarehouse, str, withParams } from "@/lib/params";
@@ -23,13 +24,13 @@ const CONDITIONS = ["BAIK", "RUSAK", "KURANG_BERAT"] as const;
 const STOCK_STATUS = { menipis: "Stok menipis", mengendap: "Mengendap", aman: "Aman" } as const;
 
 async function StockPage({ searchParams }: PageProps<"/dashboard/stok">) {
-  const user = await requireUser();
+  const user = await requirePermission("stok.lihat");
   const sp = await searchParams;
   const tab = str(sp, "tab") === "batch" ? "batch" : "posisi";
   const warehouseId = selectedWarehouse(user, sp);
   const productId = intParam(sp, "produk");
   const pg = paging(sp);
-  const central = user.role !== "PENGELOLA";
+  const central = !user.ownWarehouse;
 
   const [summary, warehouses, products] = await Promise.all([
     stockSummary(warehouseId),
@@ -52,11 +53,11 @@ async function StockPage({ searchParams }: PageProps<"/dashboard/stok">) {
       <PageHeader
         title="Stok & batch"
         description="Stok dihitung per karung; tonase dihitung otomatis dari bobot per karung."
-        actions={
+        actions={can(user, "stok.tambah") ? (
           <Link href="/dashboard/stok/mutasi-baru" className={buttonVariants()}>
             <Plus className="h-4 w-4" aria-hidden /> Catat mutasi
           </Link>
-        }
+        ) : null}
       />
       <Flash sp={sp} />
 
@@ -72,7 +73,7 @@ async function StockPage({ searchParams }: PageProps<"/dashboard/stok">) {
       {tab === "posisi" ? (
         <PositionTab sp={sp} central={central} warehouses={warehouses} products={products} rows={summary.rows} productId={productId} pg={pg} />
       ) : (
-        <BatchTab isAdmin={user.role === "SUPER_ADMIN"} sp={sp} central={central} warehouses={warehouses} products={products} warehouseId={warehouseId} productId={productId} pg={pg} />
+        <BatchTab canEdit={can(user, "stok.ubah")} sp={sp} central={central} warehouses={warehouses} products={products} warehouseId={warehouseId} productId={productId} pg={pg} />
       )}
     </>
   );
@@ -132,7 +133,7 @@ function PositionTab({ sp, central, warehouses, products, rows, productId, pg }:
   );
 }
 
-async function BatchTab({ isAdmin, sp, central, warehouses, products, warehouseId, productId, pg }: Common & { isAdmin: boolean; warehouseId?: number }) {
+async function BatchTab({ canEdit, sp, central, warehouses, products, warehouseId, productId, pg }: Common & { canEdit: boolean; warehouseId?: number }) {
   const condition = enumParam(sp, "kondisi", CONDITIONS);
   const sort = enumParam(sp, "urut", ["lama", "baru", "sisa"] as const);
   const q = str(sp, "q");
@@ -154,16 +155,16 @@ async function BatchTab({ isAdmin, sp, central, warehouses, products, warehouseI
         <SelectField name="urut" label="Urutkan" value={sort} allLabel={null} options={[{ value: "lama", label: "Paling lama (FIFO)" }, { value: "baru", label: "Paling baru" }, { value: "sisa", label: "Sisa terbanyak" }]} />
         <PerPageField value={pg.perPage} />
       </FilterForm>
-      <Card title="Batch aktif" description="Batch dengan sisa stok. Cetak label QR untuk ditempel di tumpukan.">
+      <Card title="Batch aktif" description="Batch dengan sisa stok. Klik kode batch untuk melihat urutan keluarnya. Cetak label QR untuk ditempel di tumpukan.">
         {rows.length === 0 ? (
           <Empty>Tidak ada batch yang cocok dengan filter.</Empty>
         ) : (
-          <Table caption="Batch aktif" head={products.length > 1 ? ["Kode", "Jenis", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", "", ...(isAdmin ? [""] : [])] : ["Kode", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", "", ...(isAdmin ? [""] : [])]}>
+          <Table caption="Batch aktif" head={products.length > 1 ? ["Kode", "Jenis", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", "", ...(canEdit ? [""] : [])] : ["Kode", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", "", ...(canEdit ? [""] : [])]}>
             {rows.map((b) => {
               const age = umurHari(b.receivedAt);
               return (
                 <tr key={b.id}>
-                  <td className="whitespace-nowrap font-mono text-xs">{b.code}</td>
+                  <td className="whitespace-nowrap font-mono text-xs"><Link href={`/dashboard/stok/batch/${encodeURIComponent(b.code)}`} className="font-semibold text-primary hover:underline">{b.code}</Link></td>
                   {products.length > 1 ? <td className="whitespace-nowrap">{b.product.name}</td> : null}
                   <td className="whitespace-nowrap">{b.warehouse.name}</td>
                   <td className="whitespace-nowrap">{tanggal(b.receivedAt)}</td>
@@ -179,7 +180,7 @@ async function BatchTab({ isAdmin, sp, central, warehouses, products, warehouseI
                       <QrCode className="h-4 w-4" aria-hidden /> Label
                     </Link>
                   </td>
-                  {isAdmin ? (
+                  {canEdit ? (
                     <td>
                       <RowActions
                         id={b.id}

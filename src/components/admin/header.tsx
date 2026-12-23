@@ -11,7 +11,7 @@ import { navFor } from "./navigation";
 import { useShell } from "./shell-context";
 import { UserMenu } from "./user-menu";
 
-export function Header({ alertCount, alertHref }: { alertCount: number; alertHref: string }) {
+export function Header({ alertCount, alertHref }: { alertCount: number; alertHref?: string }) {
   const { user, isCollapsed, setOpen, toggleCollapse } = useShell();
   const { resolvedTheme, setTheme } = useTheme();
   const router = useRouter();
@@ -33,10 +33,10 @@ export function Header({ alertCount, alertHref }: { alertCount: number; alertHre
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const items = navFor(user.role).flatMap((g) => g.items);
+    const items = navFor(user).flatMap((g) => g.items);
     if (!q) return items;
     return items.filter((i) => `${i.title} ${i.keywords ?? ""}`.toLowerCase().includes(q));
-  }, [query, user.role]);
+  }, [query, user]);
 
   const go = (href: string) => {
     setQuery("");
@@ -121,14 +121,14 @@ export function Header({ alertCount, alertHref }: { alertCount: number; alertHre
             <Moon className="h-4 w-4 dark:hidden" />
           </button>
 
-          <Link href={alertHref} className={cn(actionButton, "relative")} aria-label={`${alertCount} setoran terlambat`}>
+          {alertHref ? <Link href={alertHref} className={cn(actionButton, "relative")} aria-label={`${alertCount} setoran terlambat`}>
             <Bell className="h-4 w-4" />
             {alertCount > 0 ? (
               <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-2xs font-bold text-white dark:text-background">
                 {alertCount > 99 ? "99+" : alertCount}
               </span>
             ) : null}
-          </Link>
+          </Link> : null}
 
           <UserMenu />
         </div>

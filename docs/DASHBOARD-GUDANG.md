@@ -11,27 +11,33 @@ npx prisma db seed                # data contoh 6 gudang x 6 bulan (MENGOSONGKAN
 npm run dev
 ```
 
-Akun demo (sandi `agrosawit123`): `admin@agrosawit.id` (Manajemen Pusat), `auditor@agrosawit.id` (Auditor/Finance), `pku|dum|mdn|jmb|pnk|smd@agrosawit.id` (Pengelola tiap gudang).
+Seed membuat akun contoh dengan sandi yang tertulis di `prisma/seed.ts`. Untuk menghapus semua akun dan menyisakan satu Super Admin:
+
+```bash
+ADMIN_EMAIL=... ADMIN_PASSWORD=... npm run db:reset-akun
+```
+
+Akun berikutnya dibuat di menu **Pengguna & Hak Akses** (khusus Super Admin). Akun yang punya riwayat transaksi dihapus dengan menyisakan namanya saja (`User.deletedAt`), agar riwayat stok dan setoran tetap utuh.
 
 Bukti foto/transfer disimpan di `storage/uploads/` (tidak di-commit) dan hanya bisa dibuka lewat `/api/berkas/<nama>` oleh pengguna yang sudah login.
 
 ## Tampilan (template DropX Admin)
 
-UI dashboard dan login memakai kerangka **DropX Admin** karya [DataDropX](https://datadropx.net) (sidebar ciut, header dengan pencarian menu Ctrl+K, tema terang/gelap, menu akun, breadcrumb, kartu gradasi, tabel data), dengan palet diganti ke warna AgroSawit. Komponennya ada di `src/components/admin/`, token warnanya di bagian bawah `src/app/globals.css`.
+UI dashboard dan login memakai kerangka **DropX Admin** karya [DataDropX](https://datadropx.net) (sidebar ciut, header dengan pencarian menu Ctrl+K, tema terang/gelap, menu akun, breadcrumb, tabel data), dengan gaya visual mengikuti desain Figma **Venus Dashboard Builder 2021 (Free)**: kartu putih bersudut 20px, menu aktif blok ungu, tombol pil, dan satu kartu statistik bergradasi per baris utama. Komponennya ada di `src/components/admin/`, token warnanya di bagian bawah `src/app/globals.css`.
 
 Lisensi DropX Admin mewajibkan kredit **"Designed & developed by DataDropX"** beserta tautannya tetap terlihat di antarmuka (`BrandCredit` di `src/components/admin/footer.tsx`, tampil di footer dashboard dan login). Jangan dihapus. Template tidak boleh dijual ulang sebagai template; aplikasi yang dibangun dengannya boleh.
 
 | Token | Terang | Gelap |
 |---|---|---|
-| primary | `#0F6A2E` hijau sawit | `#4FB874` |
-| background / card | `#EEEEE9` / `#FBFBF8` warm stone | `#0C0D0B` / `#161814` obsidian |
-| warning / brand | `#9A5B00` emas tua | `#F0B44C` |
-| destructive | `#B42318` | `#F07A6E` |
-| grafik | hijau `#0F6A2E`, emas `#D4901A`, biru `#2B5AA6`, merah `#B42318` | versi gelap di `.dark` |
+| primary | `#4318FF` ungu Venus | `#A79BFF` |
+| background / card | `#F4F7FE` / `#FFFFFF` | `#0B1437` / `#111C44` |
+| warning / brand | `#96590A` | `#FFB547` |
+| destructive | `#C62828` | `#FF8A80` |
+| grafik | ungu `#4318FF`, hijau `#0BA678`, oranye `#D98200`, merah `#D93A34` | versi gelap di `.dark` |
 
 ## Pola halaman
 
-Setiap menu: judul + tombol aksi utama, kartu statistik gradasi, tab (bila ada beberapa daftar), kartu filter, lalu tabel dengan pagination.
+Setiap menu: judul + tombol aksi utama, kartu statistik (kartu pertama disorot), tab (bila ada beberapa daftar), kartu filter, lalu tabel dengan pagination.
 
 - Filter dan halaman disimpan di URL (`?gudang=&q=&dari=&sampai=&halaman=&tampil=`), jadi bisa dibagikan dan ekspor CSV memakai filter yang sama.
 - Formulir tambah/ubah ada di halaman sendiri dan kembali ke daftar dengan pesan sukses (`ActionForm redirectTo`).
@@ -55,7 +61,7 @@ Setiap menu: judul + tombol aksi utama, kartu statistik gradasi, tab (bila ada b
 | Kueri baca | `src/lib/data.ts` |
 | Aksi tulis (server action + validasi zod + cek peran) | `src/app/dashboard/actions.ts` |
 | Sesi & RBAC | `src/lib/session.ts` (JWT di cookie httpOnly 12 jam), `src/lib/auth.ts`, `src/proxy.ts` |
-| Ekspor | `src/app/api/ekspor/{mutasi,setoran}` (CSV `;` siap dibuka Excel) |
+| Ekspor | `src/app/api/ekspor/{mutasi,setoran}` (CSV `;` siap dibuka Excel), `src/app/api/ekspor/{stok-po,produk-po}` (PDF, tata letak di `src/lib/pdf.ts`) |
 
 ## ERD
 
@@ -131,8 +137,7 @@ Penalti otomatis ditambahkan ke tagihan setor berikutnya. Pembatalan oleh Pusat 
 **Status**: Hijau ≥ 75, Kuning 55–74, Merah < 55. Dua penalti eskalasi dalam 3 bulan terakhir langsung menjadikan status Merah.
 
 ## Belum dikerjakan
-- Ekspor PDF (sekarang CSV untuk Excel).
+- Ekspor PDF untuk Log Mutasi dan Setoran (sekarang CSV; PDF baru ada di menu PO).
 - Pemindai QR dari kamera HP (label QR sudah bisa dicetak).
 - Notifikasi H-7/H-3 ke WhatsApp/email (sekarang tampil di dashboard).
-- Manajemen akun pengguna dari UI (sekarang lewat seed/DB).
 - Penyesuaian opname per batch (sekarang selisih dibebankan ke batch terbesar).

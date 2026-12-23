@@ -15,7 +15,6 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import { GradientCard } from "@/components/admin/ui/gradient-card";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { requireUser } from "@/lib/auth";
 import { listWarehouses, overview, ranking } from "@/lib/data";
@@ -67,6 +66,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <>
       <PageHeader
+        greeting={`Hai, ${user.name}`}
         title={user.role === "PENGELOLA" ? `Dashboard ${user.warehouseName ?? "gudang"}` : "Dashboard"}
         description={`Kondisi stok, penjualan, setoran, dan kinerja gudang per ${tanggal(new Date())}.`}
         actions={
@@ -82,7 +82,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
       />
       {denied ? (
         <p role="alert" className="mb-6 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
-          Halaman tadi hanya untuk Manajemen Pusat atau Auditor.
+          Halaman tadi tidak termasuk hak akses akun Anda.
         </p>
       ) : null}
       <Flash sp={sp} />
@@ -94,18 +94,18 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
 
       {/* Baris 1: posisi bulan berjalan */}
       <div className="kpi-grid">
-        <GradientCard title="Stok fisik" value={`${num(data.totalBags)} karung`} sub={ton(data.totalTons)} icon={<Boxes className="h-4 w-4" />} />
-        <GradientCard variant="olive" title={`Terjual ${bulan(data.month)}`} value={`${num(data.soldBags)} karung`} sub={`Omzet ${rupiahRingkas(data.revenue)}`} icon={<TrendingUp className="h-4 w-4" />} />
-        <GradientCard
-          variant={data.achievement >= 100 ? "primary" : data.warnings.length ? "gold" : "info"}
-          title="Capaian target bulan ini"
+        <Kpi label="Stok fisik" value={`${num(data.totalBags)} karung`} sub={ton(data.totalTons)} icon={<Boxes className="h-4 w-4" />} />
+        <Kpi label={`Terjual ${bulan(data.month)}`} value={`${num(data.soldBags)} karung`} sub={`Omzet ${rupiahRingkas(data.revenue)}`} icon={<TrendingUp className="h-4 w-4" />} />
+        <Kpi
+          tone={data.achievement >= 100 ? "good" : data.warnings.length ? "warn" : "info"}
+          label="Capaian target bulan ini"
           value={`${data.achievement}%`}
           sub={`Target ${num(data.targetBags)} karung`}
           icon={<Target className="h-4 w-4" />}
         />
-        <GradientCard
-          variant={data.openSettlementCount ? "danger" : "primary"}
-          title="Setoran belum lunas"
+        <Kpi
+          tone={data.openSettlementCount ? "bad" : "good"}
+          label="Setoran belum lunas"
           value={rupiahRingkas(data.openSettlementAmount)}
           sub={`${num(data.openSettlementCount)} tagihan${late?.count ? ` · ${num(late.count)} terlambat` : ""}`}
           icon={<Wallet className="h-4 w-4" />}
@@ -113,7 +113,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
       </div>
 
       {/* Baris 2: indikator operasional */}
-      <div className="kpi-grid mt-3 sm:mt-4">
+      <div className="kpi-grid kpi-grid-plain mt-3 sm:mt-5">
         <Kpi
           tone={detail.revenueDelta === null || detail.revenueDelta >= 0 ? "good" : "warn"}
           icon={detail.revenueDelta !== null && detail.revenueDelta < 0 ? <TrendingDown className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
@@ -133,8 +133,8 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
       </div>
 
       {/* Tren penjualan & status setoran */}
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <Card title="Karung terjual per hari" description={`${PERIODS[period]}. Arahkan kursor ke batang untuk melihat omzet hari itu.`}>
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card title="Karung terjual per hari" description={`${PERIODS[period]}. Arahkan kursor ke grafik untuk melihat omzet hari itu.`}>
           <DailySalesChart data={daily} />
         </Card>
         <Card title="Status setoran" description="Seluruh tagihan bagi hasil menurut statusnya." actions={<Link href="/dashboard/setoran" className={linkCls}>Detail <ChevronRight className="h-4 w-4" aria-hidden /></Link>}>
@@ -142,7 +142,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-5 grid gap-5 xl:grid-cols-2">
         <Card title="Penjualan vs target" description="Karung terjual per bulan dibanding total target, enam bulan terakhir.">
           <SalesTargetChart data={detail.monthly} />
         </Card>
@@ -151,7 +151,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-2">
+      <div className="mt-5 grid gap-5 xl:grid-cols-2">
         <Card title={detail.stockChart.title} description={detail.stockChart.description} actions={<Link href="/dashboard/stok" className={linkCls}>Stok <ChevronRight className="h-4 w-4" aria-hidden /></Link>}>
           <StockByProductChart data={detail.stockChart.data} />
         </Card>
@@ -165,7 +165,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
       </div>
 
       {network ? (
-        <div className="mt-6 grid gap-6 xl:grid-cols-2">
+        <div className="mt-5 grid gap-5 xl:grid-cols-2">
           <AttentionCard data={data} alerts={alerts} />
           <Card title="Peringkat gudang" description="Skor komposit dari enam KPI." actions={<Link href="/dashboard/peringkat" className={linkCls}>Semua <ChevronRight className="h-4 w-4" aria-hidden /></Link>}>
             <ol className="divide-y divide-border">
@@ -185,7 +185,7 @@ async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
         </div>
       ) : null}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Card title="Aktivitas terbaru" description="Delapan mutasi karung terakhir." actions={<Link href="/dashboard/mutasi" className={linkCls}>Log mutasi <ChevronRight className="h-4 w-4" aria-hidden /></Link>}>
           {detail.recent.length === 0 ? (
             <Empty>Belum ada mutasi.</Empty>

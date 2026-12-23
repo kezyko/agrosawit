@@ -37,9 +37,9 @@ async function SessionShell({ children }: { children: React.ReactNode }) {
 function ShellSkeleton() {
   return (
     <div className="admin-shell flex h-dvh overflow-hidden">
-      <div className="hidden w-[252px] shrink-0 border-r border-sidebar-border bg-sidebar lg:block" />
+      <div className="hidden w-[256px] shrink-0 bg-sidebar lg:block" />
       <div className="flex-1">
-        <div className="h-[68px] border-b border-border bg-card" />
+        <div className="h-[76px]" />
       </div>
     </div>
   );

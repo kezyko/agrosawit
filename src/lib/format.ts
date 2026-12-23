@@ -20,6 +20,8 @@ export const desimal = (n: number, digits = 1) =>
   n.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const ton = (n: number) => `${numFmt.format(Math.round(n * 10) / 10)} t`;
 export const tanggal = (d: Date) => dateFmt.format(d);
+/** YYYY-MM-DD waktu lokal, untuk input type=date. */
+export const isoDate = (d: Date) => d.toLocaleDateString("en-CA");
 export const tanggalJam = (d: Date) => dateTimeFmt.format(d);
 export const bulan = (key: string) => {
   const [y, m] = key.split("-").map(Number);

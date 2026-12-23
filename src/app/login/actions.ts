@@ -24,7 +24,7 @@ export async function login(_prev: LoginState, form: FormData): Promise<LoginSta
   const user = await db.user.findUnique({ where: { email: parsed.data.email } });
   const valid = await bcrypt.compare(parsed.data.password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !valid) return { error: "Email atau kata sandi salah", email };
-  if (!user.active) return { error: "Akun ini dinonaktifkan. Hubungi Manajemen Pusat.", email };
+  if (!user.active) return { error: "Akun ini dinonaktifkan. Hubungi Super Admin.", email };
 
   await createSession(user.id);
   const next = String(form.get("next") ?? "");

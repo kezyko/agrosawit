@@ -71,9 +71,9 @@ async function RankingPage({ searchParams }: PageProps<"/dashboard/peringkat">) 
               key={r.warehouse.id}
               href={`/dashboard/peringkat/${r.warehouse.id}`}
               className={cn(
-                "group relative overflow-hidden rounded-xl border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-dropdown",
+                "group relative overflow-hidden rounded-card border bg-card p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-dropdown",
                 order,
-                first ? "border-primary/40 md:pb-8 md:pt-7" : "border-border",
+                first ? "border-primary/40 md:pb-8 md:pt-7" : "border-transparent",
               )}
             >
               {first ? <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-gold to-primary" aria-hidden /> : null}

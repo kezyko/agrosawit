@@ -1,4 +1,5 @@
 import "server-only";
+import { isoDate } from "./format";
 import { db } from "./db";
 import { refreshOverdue } from "./data";
 import type { Prisma } from "@/generated/prisma/client";
@@ -100,6 +101,69 @@ export async function pagedMovements(f: MovementFilter, page: Page) {
   ]);
   const byType = Object.fromEntries(sums.map((s) => [s.type, { bags: s._sum.bagsDelta ?? 0, count: s._count }]));
   return { rows, total, byType };
+}
+
+// ---------- PO pupuk ----------
+
+export type PoFilter = {
+  productId?: number;
+  q?: string;
+  from?: Date;
+  to?: Date;
+};
+
+/** Riwayat karung keluar. Karung masuk tampil sebagai order di daftar produk PO. */
+export async function pagedPoEntries(f: PoFilter, page: Page) {
+  const where: Prisma.PoEntryWhereInput = {
+    type: "KELUAR",
+    ...(f.productId ? { productId: f.productId } : {}),
+    ...(f.q
+      ? { OR: [{ party: { contains: f.q } }, { destination: { contains: f.q } }, { product: { name: { contains: f.q } } }] }
+      : {}),
+    ...(range(f.from, f.to) ? { entryDate: range(f.from, f.to) } : {}),
+  };
+  const [rows, total, sum] = await Promise.all([
+    db.poEntry.findMany({
+      where,
+      include: {
+        product: { select: { name: true, orderDate: true, source: true } },
+        user: { select: { name: true } },
+      },
+      orderBy: [{ entryDate: "desc" }, { id: "desc" }],
+      skip: page.skip,
+      take: page.take,
+    }),
+    db.poEntry.count({ where }),
+    db.poEntry.aggregate({ where, _sum: { bags: true } }),
+  ]);
+  return { rows, total, bags: sum._sum.bags ?? 0 };
+}
+
+export async function listPoProducts() {
+  return db.poProduct.findMany({ orderBy: [{ orderDate: "desc" }, { name: "asc" }, { id: "desc" }] });
+}
+
+/** Tanggal berformat YYYY-MM-DD, sama dengan isi input type=date. */
+export type PoProductFilter = { name?: string; source?: string; from?: string; to?: string };
+
+export async function filteredPoProducts(f: PoProductFilter) {
+  return (await listPoProducts()).filter((p) => {
+    const date = isoDate(p.orderDate);
+    return (!f.name || p.name === f.name) && (!f.source || p.source === f.source) && (!f.from || date >= f.from) && (!f.to || date <= f.to);
+  });
+}
+
+/** Total karung keluar untuk sekumpulan produk PO. */
+export async function poBagsOut(productIds: number[]) {
+  const r = await db.poEntry.aggregate({ where: { type: "KELUAR", productId: { in: productIds } }, _sum: { bags: true }, _count: true });
+  return { bags: r._sum.bags ?? 0, count: r._count };
+}
+
+/** Nama penerima yang pernah diisi, untuk saran di kolom Penerima. */
+export async function poRecipients() {
+  const rows = await db.poEntry.findMany({ where: { type: "KELUAR" }, distinct: ["party"], select: { party: true } });
+  const names = new Map(rows.map((r) => [r.party.toLowerCase(), r.party]));
+  return [...names.values()].sort((a, b) => a.localeCompare(b, "id"));
 }
 
 // ---------- Opname ----------
@@ -230,7 +294,7 @@ export async function pagedPenalties(f: PenaltyFilter, page: Page) {
   const [rows, total, sum] = await Promise.all([
     db.penalty.findMany({
       where,
-      include: { warehouse: { select: { name: true } }, overrideBy: { select: { name: true } } },
+      include: { warehouse: { select: { name: true } }, overrideBy: { select: { name: true } }, settlement: { select: { status: true } } },
       orderBy: [{ month: "desc" }, { warehouseId: "asc" }],
       skip: page.skip,
       take: page.take,

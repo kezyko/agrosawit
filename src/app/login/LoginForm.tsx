@@ -25,7 +25,7 @@ export function LoginForm({ next }: { next?: string }) {
             autoComplete="current-password"
             required
             placeholder="••••••••"
-            className="flex h-10 w-full rounded-lg border border-input bg-card px-3 pr-11 text-sm shadow-card transition-colors placeholder:text-muted-foreground hover:border-muted-foreground/40 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+            className="flex h-10 w-full rounded-[10px] border border-input bg-card px-3 pr-11 text-sm shadow-card transition-colors placeholder:text-muted-foreground hover:border-muted-foreground/40 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
           />
           <button
             type="button"

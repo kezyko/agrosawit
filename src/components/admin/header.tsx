@@ -46,11 +46,11 @@ export function Header({ alertCount, alertHref }: { alertCount: number; alertHre
   };
 
   const actionButton =
-    "flex h-10 w-10 items-center justify-center rounded-lg border border-border/80 bg-background text-muted-foreground shadow-card transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-primary";
+    "flex h-10 w-10 items-center justify-center rounded-full bg-card text-muted-foreground transition-colors hover:text-primary";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:px-5 print:hidden">
-      <div className="flex h-[68px] items-center gap-3">
+    <header className="sticky top-0 z-30 bg-background px-4 lg:px-6 print:hidden">
+      <div className="flex h-[76px] items-center gap-3">
         <button onClick={() => setOpen(true)} className={cn(actionButton, "lg:hidden")} aria-label="Buka menu">
           <Menu className="h-5 w-5" />
         </button>
@@ -61,8 +61,8 @@ export function Header({ alertCount, alertHref }: { alertCount: number; alertHre
         <div className="relative min-w-0 flex-1">
           <div
             className={cn(
-              "flex h-10 max-w-xl items-center gap-2 rounded-xl border bg-background px-3 shadow-card transition-colors",
-              focused ? "border-primary/30 ring-4 ring-primary/10" : "border-border/80 hover:border-primary/30",
+              "flex h-11 max-w-md items-center gap-2 rounded-[10px] border bg-card px-4 transition-colors",
+              focused ? "border-primary/30 ring-4 ring-primary/10" : "border-transparent hover:border-primary/30",
             )}
           >
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -84,7 +84,7 @@ export function Header({ alertCount, alertHref }: { alertCount: number; alertHre
             <kbd className="ml-auto hidden rounded-md border border-border bg-muted px-1.5 py-0.5 text-2xs font-semibold text-muted-foreground sm:inline">Ctrl K</kbd>
           </div>
           {focused ? (
-            <ul role="listbox" aria-label="Hasil pencarian menu" className="absolute left-0 top-full z-50 mt-2 w-full max-w-xl rounded-xl border border-border bg-card p-1.5 shadow-dropdown">
+            <ul role="listbox" aria-label="Hasil pencarian menu" className="absolute left-0 top-full z-50 mt-2 w-full max-w-md rounded-xl border border-transparent bg-card p-1.5 shadow-dropdown">
               {results.length === 0 ? <li className="px-3 py-2 text-sm text-muted-foreground">Menu tidak ditemukan</li> : null}
               {results.map((r) => (
                 <li key={r.href} role="option" aria-selected={false}>
@@ -124,7 +124,7 @@ export function Header({ alertCount, alertHref }: { alertCount: number; alertHre
           <Link href={alertHref} className={cn(actionButton, "relative")} aria-label={`${alertCount} setoran terlambat`}>
             <Bell className="h-4 w-4" />
             {alertCount > 0 ? (
-              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-card bg-destructive px-1 text-2xs font-bold text-white dark:text-background">
+              <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-destructive px-1 text-2xs font-bold text-white dark:text-background">
                 {alertCount > 99 ? "99+" : alertCount}
               </span>
             ) : null}

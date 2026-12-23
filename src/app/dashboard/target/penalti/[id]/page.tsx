@@ -28,7 +28,7 @@ async function PenaltyPage({ params }: PageProps<"/dashboard/target/penalti/[id]
       <FormLayout
         aside={
           <Hint title="Sanggahan penalti">
-            Hanya Manajemen Pusat yang dapat membatalkan penalti, dengan alasan minimal 10 karakter. Bila penalti sudah masuk tagihan yang belum lunas, nilai tagihan ikut dikurangi.
+            Hanya Super Admin yang dapat membatalkan penalti, dengan alasan minimal 10 karakter. Bila penalti sudah masuk tagihan yang belum lunas, nilai tagihan ikut dikurangi.
           </Hint>
         }
       >

@@ -20,7 +20,7 @@ async function CloseMonthPage() {
         aside={
           <>
             <Hint title="Aman dijalankan ulang">Gudang yang sudah punya penalti di bulan itu dilewati, jadi tidak ada penalti ganda.</Hint>
-            <Hint title="Setelah dihitung">Penalti ditambahkan ke tagihan setoran berikutnya. Manajemen Pusat dapat membatalkan penalti dengan alasan tertulis.</Hint>
+            <Hint title="Setelah dihitung">Penalti ditambahkan ke tagihan setoran berikutnya. Super Admin dapat membatalkan penalti dengan alasan tertulis.</Hint>
           </>
         }
       >

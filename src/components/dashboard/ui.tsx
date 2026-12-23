@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { Card as BaseCard, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/admin/ui/card";
 import { Badge } from "@/components/admin/ui/badge";
-import { GradientCard } from "@/components/admin/ui/gradient-card";
+import { StatCard, type StatTone } from "@/components/admin/ui/stat-card";
 import { fieldClass } from "@/components/admin/ui/input";
 
-export function PageHeader({ title, description, actions, back }: { title: string; description?: string; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHeader({ greeting, title, description, actions, back }: { greeting?: string; title: string; description?: string; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="mb-6 space-y-3 animate-fade-in">
       <Breadcrumb />
@@ -20,8 +20,9 @@ export function PageHeader({ title, description, actions, back }: { title: strin
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="mt-0.5 max-w-3xl text-sm text-muted-foreground">{description}</p> : null}
+          {greeting ? <p className="text-sm font-medium text-muted-foreground">{greeting}</p> : null}
+          <h1 className="text-2xl font-bold tracking-tight text-heading sm:text-[34px] sm:leading-[42px]">{title}</h1>
+          {description ? <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{description}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
@@ -34,24 +35,21 @@ export function Card({ title, description, children, className = "", actions }: 
     <BaseCard className={className}>
       {title ? (
         <CardHeader className="flex flex-wrap items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0 flex-1">
             <CardTitle>{title}</CardTitle>
             {description ? <CardDescription>{description}</CardDescription> : null}
           </div>
           {actions}
         </CardHeader>
       ) : null}
-      <CardContent className={title ? undefined : "pt-5"}>{children}</CardContent>
+      <CardContent className={title ? undefined : "pt-5 sm:pt-6"}>{children}</CardContent>
     </BaseCard>
   );
 }
 
-// Nada kartu dipetakan ke varian gradasi yang sama dengan kartu di Dashboard
-const TONE_VARIANT = { neutral: "olive", good: "primary", warn: "gold", bad: "danger", info: "info" } as const;
-
-/** Kartu statistik: gradasi yang sama dengan kartu Dashboard agar seragam di semua menu. */
-export function Kpi({ label, value, sub, tone = "neutral", icon }: { label: string; value: string; sub?: ReactNode; tone?: keyof typeof TONE_VARIANT; icon?: ReactNode }) {
-  return <GradientCard title={label} value={value} sub={sub} icon={icon} variant={TONE_VARIANT[tone]} />;
+/** Kartu statistik: sama dengan kartu Dashboard agar seragam di semua menu. */
+export function Kpi({ label, value, sub, tone, icon }: { label: string; value: string; sub?: ReactNode; tone?: StatTone; icon?: ReactNode }) {
+  return <StatCard title={label} value={value} sub={sub} icon={icon} tone={tone} />;
 }
 
 type Variant = "success" | "warning" | "destructive" | "info" | "secondary";
@@ -129,19 +127,19 @@ function labelCells(rows: ReactNode, head: ReactNode[]): ReactNode {
  */
 export function Table({ head, children, caption }: { head: ReactNode[]; children: ReactNode; caption?: string }) {
   return (
-    <div className="relative sm:-mx-5 sm:overflow-x-auto sm:px-5">
+    <div className="relative sm:-mx-6 sm:overflow-x-auto sm:px-6">
       <table className="data-table w-full border-collapse text-sm sm:min-w-[640px]">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead>
           <tr className="border-b border-border text-left text-muted-foreground">
             {head.map((h, i) => (
-              <th key={i} scope="col" className="px-3 py-2.5 first:pl-0 last:pr-0">
+              <th key={i} scope="col" className="px-2.5 py-2.5 first:pl-0 last:pr-0">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="[&_td]:px-3 [&_td]:py-3 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_tr]:border-b [&_tr]:border-border [&_tr:hover]:bg-muted/40">
+        <tbody className="[&_td]:px-2.5 [&_td]:py-3 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_tr]:border-b [&_tr]:border-border [&_tr:hover]:bg-muted/60">
           {labelCells(children, head)}
         </tbody>
       </table>
@@ -165,7 +163,7 @@ export function FormLayout({ children, aside }: { children: ReactNode; aside?: R
 /** Kotak panduan di samping formulir. */
 export function Hint({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-muted/40 p-4">
+    <div className="rounded-card bg-card p-5">
       <p className="font-semibold">{title}</p>
       <div className="mt-1.5 space-y-1.5 text-muted-foreground">{children}</div>
     </div>

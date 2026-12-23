@@ -39,12 +39,12 @@ const PRODUCTS = [
 // perf = kekuatan penjualan terhadap target, disc = peluang setor tepat waktu,
 // acc = ketelitian opname, dmg = peluang batch datang rusak/kurang berat
 const WAREHOUSES = [
-  { code: "GD-PKU", name: "Gudang Pekanbaru", region: "Riau", address: "Jl. Soekarno-Hatta No. 88, Pekanbaru", capacityBags: 6000, marketDemandBags: 6400, mode: "REALTIME", share: 30, perf: 1.06, disc: 0.97, acc: 0.995, dmg: 0.03 },
-  { code: "GD-DUM", name: "Gudang Dumai", region: "Riau", address: "Jl. Jend. Sudirman No. 12, Dumai", capacityBags: 4500, marketDemandBags: 4100, mode: "TERMIN", schedule: "MINGGUAN", share: 30, perf: 0.97, disc: 0.92, acc: 0.99, dmg: 0.05 },
+  { code: "GD-RIU", name: "Gudang Riau (Fitriani)", region: "Riau", address: "Riau", capacityBags: 6000, marketDemandBags: 6400, mode: "REALTIME", share: 30, perf: 1.06, disc: 0.97, acc: 0.995, dmg: 0.03 },
+  { code: "GD-BLT", name: "Gudang Belitung", region: "Kepulauan Bangka Belitung", address: "Belitung, Kepulauan Bangka Belitung", capacityBags: 4500, marketDemandBags: 4100, mode: "TERMIN", schedule: "MINGGUAN", share: 30, perf: 0.97, disc: 0.92, acc: 0.99, dmg: 0.05 },
   { code: "GD-MDN", name: "Gudang Medan", region: "Sumatera Utara", address: "Jl. Gatot Subroto Km 7, Medan", capacityBags: 5500, marketDemandBags: 5200, mode: "REALTIME", share: 28, perf: 0.9, disc: 0.85, acc: 0.98, dmg: 0.08 },
-  { code: "GD-JMB", name: "Gudang Jambi", region: "Jambi", address: "Jl. Lingkar Selatan No. 3, Jambi", capacityBags: 4000, marketDemandBags: 2600, mode: "TERMIN", schedule: "MINGGUAN", share: 30, perf: 0.7, disc: 0.62, acc: 0.95, dmg: 0.2 },
-  { code: "GD-PNK", name: "Gudang Pontianak", region: "Kalimantan Barat", address: "Jl. Adisucipto Km 9, Kubu Raya", capacityBags: 4500, marketDemandBags: 4700, mode: "TERMIN", schedule: "HARIAN", share: 30, perf: 1.0, disc: 0.95, acc: 0.99, dmg: 0.04 },
-  { code: "GD-SMD", name: "Gudang Samarinda", region: "Kalimantan Timur", address: "Jl. Ir. H. Juanda No. 41, Samarinda", capacityBags: 3800, marketDemandBags: 3300, mode: "REALTIME", share: 30, perf: 0.84, disc: 0.8, acc: 0.975, dmg: 0.1 },
+  { code: "GD-JMB", name: "Gudang Jambi Sarolangun", region: "Jambi", address: "Sarolangun, Jambi", capacityBags: 4000, marketDemandBags: 2600, mode: "TERMIN", schedule: "MINGGUAN", share: 30, perf: 0.7, disc: 0.62, acc: 0.95, dmg: 0.2 },
+  { code: "GD-BKT", name: "Gudang Bengkulu (Bu Titik)", region: "Bengkulu", address: "Bengkulu", capacityBags: 4500, marketDemandBags: 4700, mode: "TERMIN", schedule: "HARIAN", share: 30, perf: 1.0, disc: 0.95, acc: 0.99, dmg: 0.04 },
+  { code: "GD-BKI", name: "Gudang Bengkulu (Irawan)", region: "Bengkulu", address: "Bengkulu", capacityBags: 3800, marketDemandBags: 3300, mode: "REALTIME", share: 30, perf: 0.84, disc: 0.8, acc: 0.975, dmg: 0.1 },
 ] as const;
 
 const TIERS: Tier[] = [
@@ -81,7 +81,7 @@ async function main() {
   // satu koneksi: SET FOREIGN_KEY_CHECKS hanya berlaku per sesi
   await db.$transaction(async (tx) => {
     await tx.$executeRawUnsafe("SET FOREIGN_KEY_CHECKS = 0");
-    for (const t of ["TakeoverDecision", "AuditNote", "Penalty", "Settlement", "StockOpname", "SaleItem", "StockMovement", "Sale", "Batch", "MonthlyTarget", "User", "Product", "Warehouse", "PenaltyTier", "KpiWeight"]) {
+    for (const t of ["PoEntry", "PoProduct", "TakeoverDecision", "AuditNote", "Penalty", "Settlement", "StockOpname", "SaleItem", "StockMovement", "Sale", "Batch", "MonthlyTarget", "User", "Product", "Warehouse", "PenaltyTier", "KpiWeight"]) {
       await tx.$executeRawUnsafe(`DELETE FROM \`${t}\``);
       await tx.$executeRawUnsafe(`ALTER TABLE \`${t}\` AUTO_INCREMENT = 1`);
     }
@@ -101,7 +101,7 @@ async function main() {
   const admin = await db.user.create({ data: { name: "Rina Hutapea", email: "admin@agrosawit.id", passwordHash: hash, role: "SUPER_ADMIN" } });
   const auditor = await db.user.create({ data: { name: "Dedi Kurniawan", email: "auditor@agrosawit.id", passwordHash: hash, role: "AUDITOR" } });
   AUDITOR_ID = auditor.id;
-  const managerNames = ["Andi Saputra", "Siti Rahma", "Bonar Simanjuntak", "Yusuf Hidayat", "Lina Marlina", "Fajar Ramadhan"];
+  const managerNames = ["Fitriani", "Siti Rahma", "Bonar Simanjuntak", "Yusuf Hidayat", "Bu Titik", "Irawan"];
 
   // id eksplisit supaya relasi bisa disusun di memori lalu disisipkan massal
   let batchId = 1, moveId = 1, saleId = 1, itemId = 1, setId = 1;
@@ -311,12 +311,12 @@ async function main() {
     data: [
       { warehouseId: jambi.id, authorId: auditor.id, note: "Atap sisi timur bocor, 3 palet karung AGROSAWIT basah. Pengelola belum mengajukan perbaikan.", createdAt: addDays(TODAY, -40) },
       { warehouseId: jambi.id, authorId: auditor.id, note: "Setoran minggu ke-2 dan ke-3 terlambat lebih dari 5 hari. Bukti transfer diunggah tanpa nomor referensi.", createdAt: addDays(TODAY, -18) },
-      { warehouseId: jambi.id, authorId: admin.id, note: "Permintaan wilayah Muaro Jambi turun karena replanting; satu batch 420 karung belum bergerak sejak awal periode.", createdAt: addDays(TODAY, -9) },
+      { warehouseId: jambi.id, authorId: admin.id, note: "Permintaan wilayah Sarolangun turun karena replanting; satu batch 420 karung belum bergerak sejak awal periode.", createdAt: addDays(TODAY, -9) },
       { warehouseId: medan.id, authorId: auditor.id, note: "Pencatatan karung kurang berat sudah rapi, tapi tumpukan karung melebihi 12 lapis.", createdAt: addDays(TODAY, -25) },
     ],
   });
   await db.takeoverDecision.create({
-    data: { warehouseId: jambi.id, decision: "RELOKASI_STOK", reason: "Pindahkan 300 karung dari batch lama ke Gudang Pekanbaru yang permintaannya melebihi kapasitas.", requestedById: auditor.id, createdAt: addDays(TODAY, -5) },
+    data: { warehouseId: jambi.id, decision: "RELOKASI_STOK", reason: "Pindahkan 300 karung dari batch lama ke Gudang Riau (Fitriani) yang permintaannya melebihi kapasitas.", requestedById: auditor.id, createdAt: addDays(TODAY, -5) },
   });
 
   console.log("Selesai. Akun demo (sandi: agrosawit123):");

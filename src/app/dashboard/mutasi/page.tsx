@@ -9,6 +9,9 @@ import { countActive, paging, str, withParams } from "@/lib/params";
 import { num, tanggalJam } from "@/lib/format";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { ProofDialog } from "@/components/dashboard/ProofDialog";
+import { RowActions } from "@/components/dashboard/RowActions";
+import { deleteMovement, updateMovement } from "@/app/dashboard/manage-actions";
 import { Card, Empty, Kpi, PageHeader, StatusBadge, Table } from "@/components/dashboard/ui";
 import { FilterForm, SearchField } from "@/components/dashboard/Filters";
 import { DateField, PerPageField, SelectField } from "@/components/dashboard/FilterFields";
@@ -22,6 +25,7 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
   const user = await requireUser();
   const sp = await searchParams;
   const central = user.role !== "PENGELOLA";
+  const isAdmin = user.role === "SUPER_ADMIN";
   const filter = movementFilterFrom(user, sp);
   const pg = paging(sp);
   const [{ rows, total, byType }, warehouses, products] = await Promise.all([
@@ -71,7 +75,7 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
         {rows.length === 0 ? (
           <Empty>Tidak ada mutasi pada filter ini.</Empty>
         ) : (
-          <Table caption="Log mutasi" head={products.length > 1 ? ["Waktu", "Jenis", "Pupuk", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti"] : ["Waktu", "Jenis", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti"]}>
+          <Table caption="Log mutasi" head={products.length > 1 ? ["Waktu", "Jenis", "Pupuk", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti", ...(isAdmin ? [""] : [])] : ["Waktu", "Jenis", "Batch", "Karung", "Gudang", "Petugas", "Catatan", "Bukti", ...(isAdmin ? [""] : [])]}>
             {rows.map((m) => (
               <tr key={m.id}>
                 <td className="whitespace-nowrap">{tanggalJam(m.createdAt)}</td>
@@ -86,7 +90,31 @@ async function MovementsPage({ searchParams }: PageProps<"/dashboard/mutasi">) {
                 <td className="min-w-48">
                   {m.condition !== "BAIK" ? <StatusBadge status={m.condition} /> : null} {m.note}
                 </td>
-                <td>{m.photoPath ? <a className="font-semibold text-primary hover:underline" href={`/api/berkas/${m.photoPath}`} target="_blank" rel="noreferrer">Lihat</a> : "-"}</td>
+                <td>{m.photoPath ? <ProofDialog file={m.photoPath} title={`Bukti mutasi ${m.batch.code}`} /> : "-"}</td>
+                {isAdmin ? (
+                  <td>
+                    <RowActions
+                      id={m.id}
+                      name={`mutasi ${MOVEMENT_TYPES[m.type].toLowerCase()} ${m.batch.code}`}
+                      edit={{
+                        action: updateMovement,
+                        note: m.type === "KELUAR" ? "Jumlah penjualan terikat faktur dan setoran. Bila salah jumlah, hapus lalu catat ulang." : m.type === "OPNAME" ? "Jumlah penyesuaian mengikuti hasil opname." : undefined,
+                        fields: [
+                          ...(m.type === "MASUK" || m.type === "RETUR" ? [{ name: "bags", label: "Jumlah karung", type: "number" as const, value: m.bagsDelta, required: true, min: 1 }] : []),
+                          { name: "note", label: "Catatan", value: m.note, maxLength: 255 },
+                        ],
+                      }}
+                      remove={{
+                        action: deleteMovement,
+                        warning: {
+                          MASUK: "Batch ini ikut dihapus. Batch yang sudah pernah terjual atau diretur tidak bisa dihapus.",
+                          KELUAR: "Seluruh faktur penjualannya ikut dihapus dan karungnya kembali ke stok. Tagihan setoran yang belum dibayar juga dihapus.",
+                          RETUR: "Karung retur ini dikurangkan lagi dari stok.",
+                          OPNAME: "Penyesuaian stok dari opname ini dibatalkan.",
+                        }[m.type]}}
+                    />
+                  </td>
+                ) : null}
               </tr>
             ))}
           </Table>

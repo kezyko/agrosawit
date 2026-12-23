@@ -15,7 +15,7 @@ export type CurrentUser = {
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
-  SUPER_ADMIN: "Manajemen Pusat",
+  SUPER_ADMIN: "Super Admin",
   AUDITOR: "Auditor / Finance",
   PENGELOLA: "Pengelola Gudang",
 };

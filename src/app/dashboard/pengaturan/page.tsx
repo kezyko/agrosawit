@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Pencil } from "lucide-react";
+import { Pencil, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/auth";
 import { listTiers, listWarehouses, listWeights } from "@/lib/data";
 import { countActive, enumParam, paging, str } from "@/lib/params";
 import { num, rupiah } from "@/lib/format";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { RowActions } from "@/components/dashboard/RowActions";
+import { deleteTier, deleteWarehouse, updateWarehouse } from "@/app/dashboard/manage-actions";
 import { Card, Empty, PageHeader, Table } from "@/components/dashboard/ui";
 import { FilterForm, SearchField } from "@/components/dashboard/Filters";
 import { PerPageField, SelectField } from "@/components/dashboard/FilterFields";
@@ -58,7 +60,7 @@ async function WarehouseTab({ sp }: { sp: Awaited<PageProps<"/dashboard/pengatur
         {rows.length === 0 ? (
           <Empty>Tidak ada gudang yang cocok.</Empty>
         ) : (
-          <Table caption="Skema setoran gudang" head={["Gudang", "Wilayah", "Kapasitas", "Skema", "Jadwal termin", "Porsi pusat", ""]}>
+          <Table caption="Skema setoran gudang" head={["Gudang", "Wilayah", "Kapasitas", "Skema", "Jadwal termin", "Porsi pusat", "", ""]}>
             {rows.slice(pg.skip, pg.skip + pg.take).map((w) => (
               <tr key={w.id}>
                 <td className="whitespace-nowrap font-semibold">{w.name}<span className="block font-mono text-xs font-normal text-muted-foreground">{w.code}</span></td>
@@ -72,8 +74,25 @@ async function WarehouseTab({ sp }: { sp: Awaited<PageProps<"/dashboard/pengatur
                 <td className="tabular-nums">{w.centralSharePct}%</td>
                 <td className="text-right">
                   <Link href={`/dashboard/pengaturan/gudang/${w.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                    <Pencil className="h-3.5 w-3.5" aria-hidden /> Ubah
+                    <Wallet className="h-3.5 w-3.5" aria-hidden /> Skema
                   </Link>
+                </td>
+                <td>
+                  <RowActions
+                    id={w.id}
+                    name={w.name}
+                    edit={{
+                      action: updateWarehouse,
+                      fields: [
+                        { name: "name", label: "Nama gudang", value: w.name, required: true, minLength: 3, maxLength: 120 },
+                        { name: "region", label: "Wilayah", value: w.region, required: true, minLength: 2, maxLength: 80 },
+                        { name: "address", label: "Alamat", value: w.address, required: true, minLength: 3, maxLength: 255 },
+                        { name: "capacityBags", label: "Kapasitas (karung)", type: "number", value: w.capacityBags, required: true, min: 1 },
+                        { name: "marketDemandBags", label: "Permintaan pasar per bulan (karung)", type: "number", value: w.marketDemandBags, required: true, min: 1 },
+                      ],
+                    }}
+                    remove={{ action: deleteWarehouse, warning: "Akun pengelolanya dinonaktifkan. Gudang yang sudah punya riwayat stok atau transaksi tidak bisa dihapus." }}
+                  />
                 </td>
               </tr>
             ))}
@@ -89,7 +108,7 @@ async function TierTab() {
   const tiers = await listTiers();
   return (
     <Card title="Jenjang penalti" description="Rentang capaian tidak boleh tumpang tindih.">
-      <Table caption="Jenjang penalti" head={["Capaian", "Jenjang", "Denda tetap", "Potong bagi hasil", "Eskalasi", ""]}>
+      <Table caption="Jenjang penalti" head={["Capaian", "Jenjang", "Denda tetap", "Potong bagi hasil", "Eskalasi", "", ""]}>
         {tiers.map((t) => (
           <tr key={t.id}>
             <td className="whitespace-nowrap tabular-nums">{t.minPct}–{t.maxPct}%</td>
@@ -99,8 +118,11 @@ async function TierTab() {
             <td>{t.escalate ? "Ya" : "-"}</td>
             <td className="text-right">
               <Link href={`/dashboard/pengaturan/jenjang/${t.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-                <Pencil className="h-3.5 w-3.5" aria-hidden /> Ubah
+                <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
               </Link>
+            </td>
+            <td>
+              <RowActions id={t.id} name={`jenjang ${t.label}`} remove={{ action: deleteTier, warning: `Capaian ${t.minPct}–${t.maxPct}% tidak lagi kena penalti saat bulan ditutup. Penalti lama tidak berubah.` }} />
             </td>
           </tr>
         ))}

@@ -1,6 +1,8 @@
 import type { CurrentUser } from "./auth";
 import { dateParam, enumParam, intParam, selectedWarehouse, str, type SearchParams } from "./params";
-import type { MovementFilter, SettlementFilter } from "./lists";
+import type { MovementFilter, PoFilter, PoProductFilter, SettlementFilter } from "./lists";
+import { tanggal } from "./format";
+import { PO_PRODUCT_NAMES, PO_SOURCES } from "./po";
 
 export const MOVEMENT_TYPES = { MASUK: "Masuk", KELUAR: "Keluar", RETUR: "Retur", OPNAME: "Opname" } as const;
 export const CONDITIONS = ["BAIK", "RUSAK", "KURANG_BERAT"] as const;
@@ -16,6 +18,32 @@ export function movementFilterFrom(user: CurrentUser, sp: SearchParams): Movemen
     from: dateParam(sp, "dari"),
     to: dateParam(sp, "sampai", true),
   };
+}
+
+export function poFilterFrom(sp: SearchParams): PoFilter {
+  return {
+    productId: intParam(sp, "produk"),
+    q: str(sp, "q"),
+    from: dateParam(sp, "dari"),
+    to: dateParam(sp, "sampai", true),
+  };
+}
+
+/** Filter daftar produk PO; dipakai halaman dan ekspor PDF. */
+export function poProductFilterFrom(sp: SearchParams): PoProductFilter {
+  return {
+    name: enumParam(sp, "produk", PO_PRODUCT_NAMES),
+    source: enumParam(sp, "asal", PO_SOURCES),
+    from: str(sp, "dari"),
+    to: str(sp, "sampai"),
+  };
+}
+
+/** Rentang ?dari= & ?sampai= dalam kalimat, untuk kepala laporan. */
+export function periodLabel(sp: SearchParams) {
+  const from = dateParam(sp, "dari");
+  const to = dateParam(sp, "sampai");
+  return [...(from ? [`dari ${tanggal(from)}`] : []), ...(to ? [`sampai ${tanggal(to)}`] : [])];
 }
 
 export const SETTLEMENT_STATUS = {

@@ -10,6 +10,8 @@ import { buttonVariants } from "@/components/admin/ui/button";
 import { ActionForm, Submit } from "@/components/dashboard/ActionForm";
 import { AchievementChart, KpiRadar } from "@/components/dashboard/Charts";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { RowActions } from "@/components/dashboard/RowActions";
+import { deleteAuditNote, deleteDecision, updateAuditNote, updateDecision } from "@/app/dashboard/manage-actions";
 import { ScoreRing } from "@/components/dashboard/ScoreRing";
 import { Card, Empty, Kpi, PageHeader, StatusBadge, Table } from "@/components/dashboard/ui";
 import { Flash } from "@/components/dashboard/Flash";
@@ -100,7 +102,7 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-2">
-        <Card title="Keputusan alih kelola" description="Usulan dibuat Auditor atau Manajemen Pusat, lalu diputuskan Manajemen Pusat.">
+        <Card title="Keputusan alih kelola" description="Usulan dibuat Auditor atau Super Admin, lalu diputuskan Super Admin.">
           {pending ? (
             <div className="mb-5 rounded-xl border border-info/30 bg-info/5 p-4">
               <p className="text-sm font-semibold">Usulan menunggu: {DECISION[pending.decision]}</p>
@@ -112,6 +114,22 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
                   <Submit name="decision" value="setuju" size="sm">Setujui</Submit>
                   <Submit name="decision" value="tolak" variant="danger" size="sm">Tolak</Submit>
                 </ActionForm>
+              ) : null}
+              {user.role === "SUPER_ADMIN" ? (
+                <div className="mt-3 border-t border-info/20 pt-3">
+                  <RowActions
+                    id={pending.id}
+                    name="usulan"
+                    edit={{
+                      action: updateDecision,
+                      fields: [
+                        { name: "decision", label: "Keputusan", type: "select", value: pending.decision, options: Object.entries(DECISION).map(([value, label]) => ({ value, label })) },
+                        { name: "reason", label: "Alasan", type: "textarea", value: pending.reason, required: true, minLength: 15, maxLength: 2000 },
+                      ],
+                    }}
+                    remove={{ action: deleteDecision, warning: "Usulan yang belum diputuskan ini dihapus." }}
+                  />
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -140,6 +158,16 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
                 <li key={n.id} className="border-l-2 border-gold pl-4">
                   <p className="text-sm">{n.note}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{n.author.name} · {tanggalJam(n.createdAt)}</p>
+                  {user.role === "SUPER_ADMIN" ? (
+                    <div className="mt-2 flex">
+                      <RowActions
+                        id={n.id}
+                        name="catatan audit"
+                        edit={{ action: updateAuditNote, fields: [{ name: "note", label: "Catatan", type: "textarea", value: n.note, required: true, minLength: 10, maxLength: 2000 }] }}
+                        remove={{ action: deleteAuditNote, warning: "Catatan audit ini dihapus dari evaluasi gudang." }}
+                      />
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>

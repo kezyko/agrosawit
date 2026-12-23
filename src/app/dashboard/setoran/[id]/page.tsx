@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ExternalLink } from "lucide-react";
 import { canAccessWarehouse, requireUser } from "@/lib/auth";
 import { refreshOverdue } from "@/lib/data";
 import { settlementDetail } from "@/lib/lists";
@@ -10,6 +9,7 @@ import { uploadSettlementProof, verifySettlement } from "../../actions";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { ActionForm, Submit } from "@/components/dashboard/ActionForm";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { ProofDialog } from "@/components/dashboard/ProofDialog";
 import { Card, DetailList, FormLayout, Hint, PageHeader, StatusBadge, Table, labelCls } from "@/components/dashboard/ui";
 
 async function SettlementDetailPage({ params }: PageProps<"/dashboard/setoran/[id]">) {
@@ -81,9 +81,7 @@ async function SettlementDetailPage({ params }: PageProps<"/dashboard/setoran/[i
           ) : null}
 
           {s.proofPath ? (
-            <a href={`/api/berkas/${s.proofPath}`} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline" })}>
-              <ExternalLink className="h-4 w-4" aria-hidden /> Lihat bukti transfer
-            </a>
+            <ProofDialog file={s.proofPath} title={`Bukti transfer ${ref}`} label="Lihat bukti transfer" size="default" />
           ) : null}
 
           {canUpload ? (

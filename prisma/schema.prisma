@@ -41,6 +41,11 @@ enum MovementType {
   OPNAME
 }
 
+enum PoEntryType {
+  MASUK
+  KELUAR
+}
+
 enum SettlementStatus {
   BELUM_JATUH_TEMPO
   MENUNGGU_VERIFIKASI
@@ -75,6 +80,8 @@ model User {
   warehouse    Warehouse? @relation(fields: [warehouseId], references: [id])
   active       Boolean    @default(true)
   createdAt    DateTime   @default(now())
+  // terisi = akun dihapus, baris disisakan agar nama di riwayat tetap ada
+  deletedAt    DateTime?
 
   movements        StockMovement[]
   opnames          StockOpname[]       @relation("OpnameCounter")
@@ -85,6 +92,7 @@ model User {
   auditNotes       AuditNote[]
   decisionsAsked   TakeoverDecision[]  @relation("DecisionRequester")
   decisionsSigned  TakeoverDecision[]  @relation("DecisionApprover")
+  poEntries        PoEntry[]
 
   @@index([warehouseId])
 }
@@ -330,4 +338,43 @@ model TakeoverDecision {
   approvedBy    User?          @relation("DecisionApprover", fields: [approvedById], references: [id])
   decidedAt     DateTime?
   createdAt     DateTime       @default(now())
+}
+
+// Satu order pupuk PO: merek, tanggal, jumlah, dan kantor asalnya. Terpisah dari Product agar stok, omzet, dan
+// bagi hasil pupuk utama tidak ikut berubah.
+model PoProduct {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(80)
+  orderDate DateTime @db.Date
+  // jumlah yang dipesan, masuk stok lewat PoEntry bertanda fromOrder
+  orderBags Int
+  // kantor tempat produk diambil; kosong untuk data sebelum kolom ini ada
+  source    String   @default("") @db.VarChar(60)
+  // sisa stok, diperbarui bersama PoEntry
+  stockBags Int      @default(0)
+  createdAt DateTime @default(now())
+
+  entries PoEntry[]
+}
+
+model PoEntry {
+  id          Int         @id @default(autoincrement())
+  type        PoEntryType
+  productId   Int
+  product     PoProduct   @relation(fields: [productId], references: [id])
+  // selalu positif, arahnya ditentukan type
+  bags        Int
+  // KELUAR: penerima. MASUK: pemasok
+  party       String      @db.VarChar(120)
+  // hanya diisi untuk KELUAR
+  destination String?     @db.VarChar(255)
+  entryDate   DateTime
+  // catatan masuk yang dibuat otomatis dari jumlah order produk
+  fromOrder   Boolean     @default(false)
+  note        String?     @db.VarChar(255)
+  userId      Int
+  user        User        @relation(fields: [userId], references: [id])
+  createdAt   DateTime    @default(now())
+
+  @@index([entryDate])
 }

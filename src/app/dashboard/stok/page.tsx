@@ -5,10 +5,12 @@ import { requireUser } from "@/lib/auth";
 import { listProducts, listWarehouses, stockSummary } from "@/lib/data";
 import { pagedBatches } from "@/lib/lists";
 import { countActive, dateParam, enumParam, intParam, paging, selectedWarehouse, str, withParams } from "@/lib/params";
-import { num, tanggal, ton, umurHari } from "@/lib/format";
+import { isoDate, num, tanggal, ton, umurHari } from "@/lib/format";
 import { tonnage } from "@/lib/rules";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { RowActions } from "@/components/dashboard/RowActions";
+import { deleteBatch, updateBatch } from "@/app/dashboard/manage-actions";
 import { Card, Empty, Kpi, PageHeader, StatusBadge, Table } from "@/components/dashboard/ui";
 import { FilterForm, SearchField } from "@/components/dashboard/Filters";
 import { DateField, PerPageField, SelectField } from "@/components/dashboard/FilterFields";
@@ -70,7 +72,7 @@ async function StockPage({ searchParams }: PageProps<"/dashboard/stok">) {
       {tab === "posisi" ? (
         <PositionTab sp={sp} central={central} warehouses={warehouses} products={products} rows={summary.rows} productId={productId} pg={pg} />
       ) : (
-        <BatchTab sp={sp} central={central} warehouses={warehouses} products={products} warehouseId={warehouseId} productId={productId} pg={pg} />
+        <BatchTab isAdmin={user.role === "SUPER_ADMIN"} sp={sp} central={central} warehouses={warehouses} products={products} warehouseId={warehouseId} productId={productId} pg={pg} />
       )}
     </>
   );
@@ -130,7 +132,7 @@ function PositionTab({ sp, central, warehouses, products, rows, productId, pg }:
   );
 }
 
-async function BatchTab({ sp, central, warehouses, products, warehouseId, productId, pg }: Common & { warehouseId?: number }) {
+async function BatchTab({ isAdmin, sp, central, warehouses, products, warehouseId, productId, pg }: Common & { isAdmin: boolean; warehouseId?: number }) {
   const condition = enumParam(sp, "kondisi", CONDITIONS);
   const sort = enumParam(sp, "urut", ["lama", "baru", "sisa"] as const);
   const q = str(sp, "q");
@@ -156,7 +158,7 @@ async function BatchTab({ sp, central, warehouses, products, warehouseId, produc
         {rows.length === 0 ? (
           <Empty>Tidak ada batch yang cocok dengan filter.</Empty>
         ) : (
-          <Table caption="Batch aktif" head={products.length > 1 ? ["Kode", "Jenis", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", ""] : ["Kode", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", ""]}>
+          <Table caption="Batch aktif" head={products.length > 1 ? ["Kode", "Jenis", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", "", ...(isAdmin ? [""] : [])] : ["Kode", "Gudang", "Masuk", "Umur", "Sumber", "Kondisi", "Sisa / awal", "", ...(isAdmin ? [""] : [])]}>
             {rows.map((b) => {
               const age = umurHari(b.receivedAt);
               return (
@@ -177,6 +179,24 @@ async function BatchTab({ sp, central, warehouses, products, warehouseId, produc
                       <QrCode className="h-4 w-4" aria-hidden /> Label
                     </Link>
                   </td>
+                  {isAdmin ? (
+                    <td>
+                      <RowActions
+                        id={b.id}
+                        name={`batch ${b.code}`}
+                        edit={{
+                          action: updateBatch,
+                          note: "Jumlah karung diubah lewat mutasi Masuk di Log Mutasi.",
+                          fields: [
+                            { name: "source", label: "Sumber pasokan", value: b.source, required: true, minLength: 3, maxLength: 120 },
+                            { name: "receivedAt", label: "Tanggal masuk", type: "date", value: isoDate(b.receivedAt), required: true, max: isoDate(new Date()) },
+                            { name: "condition", label: "Kondisi", type: "select", value: b.condition, options: [{ value: "BAIK", label: "Baik" }, { value: "RUSAK", label: "Rusak / basah" }, { value: "KURANG_BERAT", label: "Kurang berat" }] },
+                          ],
+                        }}
+                        remove={{ action: deleteBatch, warning: "Batch beserta catatan masuknya dihapus. Batch yang sudah pernah terjual atau diretur tidak bisa dihapus." }}
+                      />
+                    </td>
+                  ) : null}
                 </tr>
               );
             })}

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
 
 export const fieldClass = cn(
-  "w-full rounded-lg border border-input bg-card text-sm shadow-card transition-colors",
+  "w-full rounded-[10px] border border-input bg-card text-sm shadow-card transition-colors",
   "placeholder:text-muted-foreground hover:border-muted-foreground/40",
   "focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
   "disabled:cursor-not-allowed disabled:opacity-50",
@@ -83,7 +83,7 @@ export function FileInput({ className, ...props }: React.InputHTMLAttributes<HTM
     <input
       type="file"
       className={cn(
-        "block w-full text-sm text-muted-foreground file:mr-3 file:h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-primary/10 file:px-4 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/15",
+        "block w-full text-sm text-muted-foreground file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border-0 file:bg-primary/10 file:px-4 file:text-sm file:font-medium file:text-primary hover:file:bg-primary/15",
         className,
       )}
       {...props}

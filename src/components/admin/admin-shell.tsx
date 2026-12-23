@@ -24,7 +24,7 @@ export function AdminShell({
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:overflow-visible">
             <Header alertCount={alertCount} alertHref={alertHref} />
-            <main id="konten-utama" className="flex-1 overflow-y-auto p-4 lg:p-6 print:overflow-visible">
+            <main id="konten-utama" className="flex-1 overflow-y-auto p-4 lg:px-6 lg:pb-6 lg:pt-3 print:overflow-visible">
               {children}
               <Footer />
             </main>

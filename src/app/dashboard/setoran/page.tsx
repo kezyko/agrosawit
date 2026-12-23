@@ -6,13 +6,15 @@ import { cashProjection, listWarehouses, settlementTotals } from "@/lib/data";
 import { pagedSettlements, pagedUnpaidSales } from "@/lib/lists";
 import { SETTLEMENT_STATUS, settlementFilterFrom } from "@/lib/filters";
 import { countActive, dateParam, paging, selectedWarehouse, str, withParams, type SearchParams } from "@/lib/params";
-import { num, rupiah, rupiahRingkas, tanggal } from "@/lib/format";
+import { isoDate, num, rupiah, rupiahRingkas, tanggal } from "@/lib/format";
 import { markSalePaid } from "../actions";
 import type { CurrentUser } from "@/lib/auth";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { ActionForm, Submit } from "@/components/dashboard/ActionForm";
 import { CashflowChart } from "@/components/dashboard/Charts";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { RowActions } from "@/components/dashboard/RowActions";
+import { deleteSale, deleteSettlement, updateSale, updateSettlement } from "@/app/dashboard/manage-actions";
 import { Card, Empty, Kpi, PageHeader, StatusBadge, Table } from "@/components/dashboard/ui";
 import { FilterForm, SearchField } from "@/components/dashboard/Filters";
 import { DateField, PerPageField, SelectField } from "@/components/dashboard/FilterFields";
@@ -97,6 +99,7 @@ async function SettlementPage({ searchParams }: PageProps<"/dashboard/setoran">)
 const OBLIGATION_KEYS = ["gudang", "status", "skema", "q", "penalti", "dari", "sampai"];
 
 async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
+  const isAdmin = user.role === "SUPER_ADMIN";
   const filter = settlementFilterFrom(user, sp);
   const pg = paging(sp);
   const { rows, total, amount } = await pagedSettlements(filter, pg);
@@ -117,7 +120,7 @@ async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
         {rows.length === 0 ? (
           <Empty>Tidak ada tagihan pada filter ini.</Empty>
         ) : (
-          <Table caption="Buku kewajiban setor" head={["Gudang", "Referensi", "Jatuh tempo", "Omzet", "Porsi pusat", "Penalti", "Total setor", "Status", ""]}>
+          <Table caption="Buku kewajiban setor" head={["Gudang", "Referensi", "Jatuh tempo", "Omzet", "Porsi pusat", "Penalti", "Total setor", "Status", "", ...(isAdmin ? [""] : [])]}>
             {rows.map((s) => {
               const needsAction = central ? s.status === "MENUNGGU_VERIFIKASI" : s.status === "BELUM_JATUH_TEMPO" || s.status === "TERLAMBAT";
               return (
@@ -138,6 +141,26 @@ async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
                       <ChevronRight className="h-4 w-4" aria-hidden />
                     </Link>
                   </td>
+                  {isAdmin ? (
+                    <td>
+                      {s.status === "BELUM_JATUH_TEMPO" || s.status === "TERLAMBAT" ? (
+                        <RowActions
+                          id={s.id}
+                          name={`tagihan ${s.sale?.invoiceNo ?? s.warehouse.name}`}
+                          edit={{
+                            action: updateSettlement,
+                            fields: [
+                              { name: "dueDate", label: "Jatuh tempo", type: "date", value: isoDate(s.dueDate), required: true },
+                              { name: "centralShare", label: "Porsi pusat (Rp)", type: "number", value: s.centralShare, required: true, min: 0, max: s.grossRevenue },
+                            ],
+                          }}
+                          remove={{ action: deleteSettlement, warning: s.sale ? "Penjualannya kembali ke daftar belum lunas." : "Omzetnya masuk ke tagihan termin berikutnya. Hanya tagihan termin terbaru yang bisa dihapus." }}
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Terkunci, sudah dibayar</span>
+                      )}
+                    </td>
+                  ) : null}
                 </tr>
               );
             })}
@@ -152,6 +175,7 @@ async function ObligationTab({ user, sp, central, warehouses }: Ctx) {
 const UNPAID_KEYS = ["gudang", "q", "dari", "sampai"];
 
 async function UnpaidTab({ user, sp, central, warehouses }: Ctx) {
+  const isAdmin = user.role === "SUPER_ADMIN";
   const pg = paging(sp);
   const q = str(sp, "q");
   const { rows, total, amount } = await pagedUnpaidSales(
@@ -171,7 +195,7 @@ async function UnpaidTab({ user, sp, central, warehouses }: Ctx) {
         {rows.length === 0 ? (
           <Empty>Tidak ada penjualan belum lunas pada filter ini.</Empty>
         ) : (
-          <Table caption="Penjualan belum lunas" head={["Faktur", "Gudang", "Pembeli", "Tanggal", "Karung", "Nilai", ""]}>
+          <Table caption="Penjualan belum lunas" head={["Faktur", "Gudang", "Pembeli", "Tanggal", "Karung", "Nilai", "", ...(isAdmin ? [""] : [])]}>
             {rows.map((s) => (
               <tr key={s.id}>
                 <td className="whitespace-nowrap font-mono text-xs">{s.invoiceNo}</td>
@@ -186,6 +210,23 @@ async function UnpaidTab({ user, sp, central, warehouses }: Ctx) {
                     <Submit variant="secondary" size="sm">Tandai lunas</Submit>
                   </ActionForm>
                 </td>
+                {isAdmin ? (
+                  <td>
+                    <RowActions
+                      id={s.id}
+                      name={`penjualan ${s.invoiceNo}`}
+                      edit={{
+                        action: updateSale,
+                        note: "Bila salah jumlah karung, hapus lalu catat ulang agar stoknya benar.",
+                        fields: [
+                          { name: "buyer", label: "Pembeli", value: s.buyer, required: true, minLength: 3, maxLength: 120 },
+                          { name: "soldAt", label: "Tanggal penjualan", type: "date", value: isoDate(s.soldAt), required: true, max: isoDate(new Date()) },
+                        ],
+                      }}
+                      remove={{ action: deleteSale, warning: `${num(s.totalBags)} karung kembali ke stok dan mutasi keluarnya ikut dihapus.` }}
+                    />
+                  </td>
+                ) : null}
               </tr>
             ))}
           </Table>

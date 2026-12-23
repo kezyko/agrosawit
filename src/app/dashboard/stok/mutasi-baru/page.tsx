@@ -19,7 +19,7 @@ async function NewMovementPage({ searchParams }: PageProps<"/dashboard/stok/muta
       <FormLayout
         aside={
           <>
-            <Hint title="Masuk">Membuat batch baru beserta kode QR. Isi sumber pasokan dan kondisi karung saat diterima.</Hint>
+            <Hint title="Masuk">Membuat batch baru beserta kode QR. Isi sumber pasokan dan jumlah karung yang diterima.</Hint>
             <Hint title="Keluar / jual">Mengurangi batch yang dipilih dan membuat faktur. Bila sudah lunas, bagi hasil langsung dihitung untuk gudang mode per transaksi.</Hint>
             <Hint title="Retur">Mengembalikan karung ke batch. Alasan retur wajib diisi.</Hint>
           </>

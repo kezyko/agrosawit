@@ -3,8 +3,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { logout } from "@/app/login/actions";
 import { LogoMark } from "./ui/logo";
 import { navFor } from "./navigation";
 import { useShell } from "./shell-context";
@@ -25,13 +26,13 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-sidebar-border bg-sidebar transition-all duration-200 print:hidden",
+          "fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar transition-all duration-200 print:hidden",
           "lg:relative lg:z-auto",
-          isCollapsed ? "w-[64px]" : "w-[252px]",
+          isCollapsed ? "w-[80px]" : "w-[256px]",
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
       >
-        <div className="flex h-[68px] items-center justify-between border-b border-sidebar-border px-4">
+        <div className="flex h-[92px] shrink-0 items-center justify-between border-b border-sidebar-border px-6">
           <Link href="/dashboard" aria-label="Dashboard" onClick={closeMobile} className={cn(isCollapsed && "mx-auto")}>
             <LogoMark showWordmark={!isCollapsed} />
           </Link>
@@ -40,12 +41,12 @@ export function Sidebar() {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Menu dashboard">
+        <nav className="flex-1 overflow-y-auto px-4 py-5" aria-label="Menu dashboard">
           <div className="space-y-6">
             {navFor(user.role).map((group) => (
               <div key={group.label}>
                 {!isCollapsed ? (
-                  <p className="mb-1.5 px-3 text-2xs font-semibold uppercase tracking-widest text-muted-foreground">{group.label}</p>
+                  <p className="mb-1.5 px-3 text-xs font-medium text-muted-foreground">{group.label}</p>
                 ) : null}
                 <div className="space-y-0.5">
                   {group.items.map((item) => {
@@ -60,12 +61,12 @@ export function Sidebar() {
                         aria-label={isCollapsed ? item.title : undefined}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-left text-[13px] font-medium transition-colors duration-150",
-                          active ? "bg-primary/10 text-primary" : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground",
+                          "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-[15px] font-medium transition-colors duration-150",
+                          active ? "bg-primary font-bold text-primary-foreground" : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground",
                           isCollapsed && "justify-center px-2",
                         )}
                       >
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                        <Icon className="h-5 w-5 shrink-0" aria-hidden />
                         {!isCollapsed ? <span className="flex-1 truncate">{item.title}</span> : null}
                       </Link>
                     );
@@ -77,11 +78,26 @@ export function Sidebar() {
         </nav>
 
         {!isCollapsed && user.warehouseName ? (
-          <div className="border-t border-sidebar-border p-4">
-            <p className="text-2xs font-semibold uppercase tracking-widest text-muted-foreground">Gudang Anda</p>
+          <div className="mx-4 rounded-card gradient-venus p-5 text-white">
+            <p className="text-xs">Gudang Anda</p>
             <p className="mt-1 truncate text-sm font-semibold">{user.warehouseName}</p>
           </div>
         ) : null}
+
+        <form action={logout} className="p-4">
+          <button
+            type="submit"
+            title={isCollapsed ? "Keluar" : undefined}
+            aria-label={isCollapsed ? "Keluar" : undefined}
+            className={cn(
+              "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-[15px] font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground",
+              isCollapsed && "justify-center px-2",
+            )}
+          >
+            <LogOut className="h-5 w-5 shrink-0" aria-hidden />
+            {!isCollapsed ? "Keluar" : null}
+          </button>
+        </form>
       </aside>
     </>
   );

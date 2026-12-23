@@ -25,12 +25,12 @@ async function ProposalPage({ params }: PageProps<"/dashboard/peringkat/[id]/usu
 
   return (
     <>
-      <PageHeader title={`Usulan alih kelola ${w.name}`} description="Usulan diputuskan Manajemen Pusat. Hanya satu usulan yang boleh menunggu dalam satu waktu." back={{ href: back, label: "Kembali ke evaluasi" }} />
+      <PageHeader title={`Usulan alih kelola ${w.name}`} description="Usulan diputuskan Super Admin. Hanya satu usulan yang boleh menunggu dalam satu waktu." back={{ href: back, label: "Kembali ke evaluasi" }} />
       <FormLayout aside={<Hint title="Alasan">Sertakan data pendukung: skor, penalti berturut-turut, atau temuan audit. Minimal 15 karakter.</Hint>}>
         {pending ? (
           <div className="space-y-4">
             <p className="rounded-xl border border-info/30 bg-info/5 p-4 text-sm">
-              Masih ada usulan <strong>{DECISION[pending.decision][0]}</strong> yang menunggu keputusan Manajemen Pusat. Usulan baru bisa dibuat setelah usulan itu diputuskan.
+              Masih ada usulan <strong>{DECISION[pending.decision][0]}</strong> yang menunggu keputusan Super Admin. Usulan baru bisa dibuat setelah usulan itu diputuskan.
             </p>
             <Link href={back} className={buttonVariants({ variant: "outline" })}>Lihat usulan di halaman evaluasi</Link>
           </div>

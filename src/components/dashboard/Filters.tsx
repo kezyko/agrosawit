@@ -18,7 +18,7 @@ export function FilterForm({ children, hidden, resetHref, active = 0 }: { childr
   return (
     <form
       method="get"
-      className="mb-4 rounded-xl border border-border bg-card p-3 shadow-card sm:mb-6 sm:p-4"
+      className="mb-4 rounded-card bg-card p-4 sm:mb-6 sm:px-6 sm:py-5"
       onSubmit={(e) => {
         // kirim hanya isian yang terisi agar URL tetap ringkas
         e.preventDefault();
@@ -74,7 +74,7 @@ export function SearchField({ defaultValue, placeholder, label = "Cari" }: { def
           name="q"
           defaultValue={defaultValue}
           placeholder={placeholder}
-          className="h-10 w-full rounded-lg border border-input bg-card pl-9 pr-3 text-sm shadow-card placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+          className="h-10 w-full rounded-[10px] border border-input bg-card pl-9 pr-3 text-sm shadow-card placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
         />
       </div>
     </div>

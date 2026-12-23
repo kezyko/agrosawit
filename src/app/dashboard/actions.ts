@@ -1,34 +1,16 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { done, fail, guard, int, type ActionResult } from "@/lib/action-helpers";
 import { canAccessWarehouse, requireRole, requireUser } from "@/lib/auth";
 import { saveUpload } from "@/lib/uploads";
 import { createSettlement, realtimeDueDate, terminDueDate } from "@/lib/settlement";
 import { achievementPct, computePenalty, monthKey, monthRange } from "@/lib/rules";
 import { listTiers } from "@/lib/data";
+import { PO_PRODUCT_NAMES, PO_SOURCES, poLabel } from "@/lib/po";
 
-export type ActionState = { ok: boolean; message: string } | null;
-
-const fail = (message: string): ActionState => ({ ok: false, message });
-const done = (message: string, ...paths: string[]): ActionState => {
-  for (const p of paths) revalidatePath(p);
-  return { ok: true, message };
-};
-
-/** Bungkus agar galat validasi/unggah tampil sebagai pesan, bukan halaman error. */
-async function guard(fn: () => Promise<ActionState>): Promise<ActionState> {
-  try {
-    return await fn();
-  } catch (e) {
-    if (e instanceof z.ZodError) return fail(e.issues[0]?.message ?? "Isian tidak valid");
-    if (e instanceof Error && !("digest" in e)) return fail(e.message);
-    throw e;
-  }
-}
-
-const int = (label: string) => z.coerce.number({ message: `${label} wajib angka` }).int().positive(`${label} harus lebih dari 0`);
+export type ActionState = ActionResult;
 
 // ---------- Mutasi stok ----------
 
@@ -39,7 +21,6 @@ const movementSchema = z.discriminatedUnion("type", [
     productId: int("Produk"),
     bags: int("Jumlah karung"),
     source: z.string().trim().min(3, "Sumber pasokan wajib diisi"),
-    condition: z.enum(["BAIK", "RUSAK", "KURANG_BERAT"]),
     note: z.string().trim().max(255).optional(),
   }),
   z.object({
@@ -82,13 +63,12 @@ export async function recordMovement(_prev: ActionState, form: FormData): Promis
             receivedAt: now,
             initialBags: input.bags,
             currentBags: input.bags,
-            condition: input.condition,
           },
         });
         await tx.stockMovement.create({
           data: {
             type: "MASUK", warehouseId: wh.id, batchId: batch.id, productId: product.id,
-            bagsDelta: input.bags, condition: input.condition, note: input.note || `Penerimaan ${batch.code}`,
+            bagsDelta: input.bags, note: input.note || `Penerimaan ${batch.code}`,
             photoPath, userId: user.id,
           },
         });
@@ -148,6 +128,68 @@ export async function recordMovement(_prev: ActionState, form: FormData): Promis
     });
     if (!result) return fail(`Stok batch ${batch.code} tidak cukup (sisa ${batch.currentBags} karung)`);
     return done(`Penjualan ${result.invoiceNo} tersimpan`, "/dashboard/stok", "/dashboard/mutasi", "/dashboard/setoran");
+  });
+}
+
+// ---------- PO pupuk ----------
+
+export async function addPoProduct(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const user = await requireRole("SUPER_ADMIN");
+    const d = z
+      .object({
+        name: z.enum(PO_PRODUCT_NAMES, "Pilih nama produk"),
+        orderDate: z.iso.date("Tanggal order tidak valid"),
+        orderBags: int("Jumlah order").max(1_000_000, "Jumlah order terlalu besar"),
+        source: z.enum(PO_SOURCES, "Pilih kantor asal pengambilan"),
+      })
+      .parse(Object.fromEntries(form));
+    const entryDate = new Date(`${d.orderDate}T00:00:00`);
+    if (entryDate > new Date()) return fail("Tanggal order tidak boleh melewati hari ini");
+    const data = { name: d.name, orderDate: new Date(d.orderDate), source: d.source };
+    await db.poProduct.create({
+      data: {
+        ...data,
+        orderBags: d.orderBags,
+        stockBags: d.orderBags,
+        entries: { create: { type: "MASUK", fromOrder: true, bags: d.orderBags, party: d.source, entryDate, userId: user.id } },
+      },
+    });
+    return done(`${poLabel(data)}: ${d.orderBags} karung masuk ke stok PO`, "/dashboard/produk-po", "/dashboard/stok-po", "/dashboard/stok-po/catat");
+  });
+}
+
+// Karung masuk hanya lewat addPoProduct, jadi di sini cukup karung keluar.
+export async function recordPoOut(_prev: ActionState, form: FormData): Promise<ActionState> {
+  return guard(async () => {
+    const user = await requireRole("SUPER_ADMIN", "AUDITOR");
+    const { productId, bags, party, destination, ...d } = z
+      .object({
+        productId: int("Produk PO"),
+        bags: int("Jumlah karung").max(1_000_000, "Jumlah karung terlalu besar"),
+        party: z.string().trim().min(3, "Nama penerima minimal 3 karakter").max(120, "Nama penerima maksimal 120 karakter"),
+        destination: z.string().trim().min(3, "Tujuan minimal 3 karakter").max(255, "Tujuan maksimal 255 karakter"),
+        entryDate: z.iso.date("Tanggal tidak valid"),
+        note: z.string().trim().max(255, "Catatan maksimal 255 karakter").optional(),
+      })
+      .parse(Object.fromEntries(form));
+    const entryDate = new Date(`${d.entryDate}T00:00:00`);
+    if (entryDate > new Date()) return fail("Tanggal tidak boleh melewati hari ini");
+    const product = await db.poProduct.findUnique({ where: { id: productId } });
+    if (!product) return fail("Produk PO tidak ditemukan");
+
+    const saved = await db.$transaction(async (tx) => {
+      // syarat stok ikut di where agar dua pencatatan bersamaan tidak membuat stok minus
+      const updated = await tx.poProduct.updateMany({
+        where: { id: productId, stockBags: { gte: bags } },
+        data: { stockBags: { decrement: bags } },
+      });
+      if (updated.count === 0) return false;
+      await tx.poEntry.create({ data: { type: "KELUAR", productId, bags, party, destination, note: d.note || null, entryDate, userId: user.id } });
+      return true;
+    });
+    if (!saved) return fail(`Stok ${poLabel(product)} tidak cukup, sisa ${product.stockBags} karung`);
+    return done(`${bags} karung ${product.name} dicatat keluar untuk ${party}`, "/dashboard/stok-po", "/dashboard/stok-po/catat", "/dashboard/produk-po");
   });
 }
 

@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Area,
+  AreaChart,
   Cell,
   ComposedChart,
   Line,
@@ -24,12 +26,13 @@ import {
 
 // Warna dari token --chart-* agar ikut tema terang/gelap (pola lib/chart-theme template)
 const C = {
-  green: "var(--chart-1)",
-  gold: "var(--chart-2)",
+  primary: "var(--chart-1)",
+  second: "var(--chart-2)",
+  track: "var(--chart-track)",
   grid: "var(--border)",
   gap: "var(--chart-gap)",
 };
-const AXIS = { fontSize: 11, fill: "var(--muted-foreground)" };
+const AXIS = { fontSize: 12, fill: "var(--muted-foreground)" };
 const CURSOR = { fill: "var(--muted)", fillOpacity: 0.6 };
 
 const num = new Intl.NumberFormat("id-ID");
@@ -43,7 +46,7 @@ function Tip({ active, payload, label, rows }: { active?: boolean; payload?: { p
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
   return (
-    <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-dropdown">
+    <div className="rounded-xl bg-card px-3 py-2 text-xs shadow-dropdown">
       <p className="mb-1 font-semibold text-foreground">{label ? day(label) : ""}</p>
       {rows.map((r) => (
         <p key={r.key} className="flex items-center gap-2">
@@ -56,23 +59,29 @@ function Tip({ active, payload, label, rows }: { active?: boolean; payload?: { p
   );
 }
 
-/** Karung terjual per hari, 30 hari terakhir. Satu seri, tanpa legenda. */
+/** Karung terjual per hari: area bergradasi ala kartu Balance Venus. Satu seri, tanpa legenda. */
 export function DailySalesChart({ data }: { data: { date: string; bags: number; revenue: number }[] }) {
   return (
-    <div className="h-64 w-full">
+    <div className="h-80 w-full">
       <ResponsiveContainer>
-        <BarChart data={data} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barCategoryGap={2}>
-          <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 3" />
+        <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="isi-harian" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={C.primary} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={C.primary} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} stroke={C.grid} />
           <XAxis dataKey="date" tickFormatter={day} tick={AXIS} tickLine={false} axisLine={false} interval="preserveStartEnd" minTickGap={24} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(n) => num.format(n)} width={52} />
           <Tooltip
-            cursor={CURSOR}
+            cursor={{ stroke: C.primary, strokeDasharray: "4 4" }}
             content={(props) => (
               <Tip {...(props as object)} rows={[{ key: "bags", label: "Karung", fmt: num.format }, { key: "revenue", label: "Omzet", fmt: rp }]} />
             )}
           />
-          <Bar dataKey="bags" fill={C.green} radius={[4, 4, 0, 0]} maxBarSize={22} />
-        </BarChart>
+          <Area dataKey="bags" type="monotone" stroke={C.primary} strokeWidth={3} fill="url(#isi-harian)" activeDot={{ r: 5, stroke: C.gap, strokeWidth: 2 }} />
+        </AreaChart>
       </ResponsiveContainer>
     </div>
   );
@@ -83,13 +92,13 @@ export function CashflowChart({ data }: { data: { date: string; committed: numbe
   return (
     <div>
       <ul className="mb-3 flex flex-wrap gap-4 text-xs text-muted-foreground">
-        <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: C.green }} aria-hidden />Tagihan jatuh tempo</li>
-        <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: C.gold }} aria-hidden />Perkiraan dari laju omzet</li>
+        <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: C.primary }} aria-hidden />Tagihan jatuh tempo</li>
+        <li className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: C.second }} aria-hidden />Perkiraan dari laju omzet</li>
       </ul>
       <div className="h-64 w-full">
         <ResponsiveContainer>
           <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap={2}>
-            <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 3" />
+            <CartesianGrid vertical={false} stroke={C.grid} />
             <XAxis dataKey="date" tickFormatter={day} tick={AXIS} tickLine={false} axisLine={false} minTickGap={24} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={rpShort} width={56} />
             <Tooltip
@@ -98,15 +107,15 @@ export function CashflowChart({ data }: { data: { date: string; committed: numbe
                 <Tip
                   {...(props as object)}
                   rows={[
-                    { key: "committed", label: "Tagihan", fmt: rp, color: C.green },
-                    { key: "estimated", label: "Perkiraan", fmt: rp, color: C.gold },
+                    { key: "committed", label: "Tagihan", fmt: rp, color: C.primary },
+                    { key: "estimated", label: "Perkiraan", fmt: rp, color: C.second },
                   ]}
                 />
               )}
             />
             {/* celah 2px antar segmen bertumpuk lewat stroke warna kartu */}
-            <Bar dataKey="committed" stackId="a" fill={C.green} stroke={C.gap} strokeWidth={2} maxBarSize={22} />
-            <Bar dataKey="estimated" stackId="a" fill={C.gold} stroke={C.gap} strokeWidth={2} radius={[4, 4, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="committed" stackId="a" fill={C.primary} stroke={C.gap} strokeWidth={2} maxBarSize={22} />
+            <Bar dataKey="estimated" stackId="a" fill={C.second} stroke={C.gap} strokeWidth={2} radius={[4, 4, 0, 0]} maxBarSize={22} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -119,19 +128,19 @@ export function AchievementChart({ data }: { data: { label: string; pct: number 
   return (
     <div className="h-56 w-full">
       <ResponsiveContainer>
-        <BarChart data={data} margin={{ top: 16, right: 4, left: -16, bottom: 0 }}>
-          <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 3" />
+        <BarChart data={data} margin={{ top: 16, right: 4, left: 0, bottom: 0 }}>
+          <CartesianGrid vertical={false} stroke={C.grid} />
           <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} />
           <YAxis tick={AXIS} tickLine={false} axisLine={false} domain={[0, (max: number) => Math.max(110, Math.ceil(max / 10) * 10)]} tickFormatter={(n) => `${n}%`} />
-          <ReferenceLine y={100} stroke="var(--foreground)" strokeDasharray="4 4" label={{ value: "Target", position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" }} />
+          <ReferenceLine y={100} stroke="var(--foreground)" strokeDasharray="4 4" label={{ value: "Target", position: "insideTopRight", fontSize: 12, fill: "var(--muted-foreground)" }} />
           <Tooltip
             cursor={CURSOR}
             formatter={(v) => [`${v}%`, "Capaian"]}
-            contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
+            contentStyle={{ backgroundColor: "var(--card)", border: "none", boxShadow: "0 18px 40px rgb(112 144 176 / 0.22)", borderRadius: 12, fontSize: 12 }}
             labelStyle={{ color: "var(--foreground)", fontWeight: 600 }}
             itemStyle={{ color: "var(--foreground)" }}
           />
-          <Bar dataKey="pct" fill={C.green} radius={[4, 4, 0, 0]} maxBarSize={40} label={{ position: "top", fontSize: 11, fill: "var(--foreground)", formatter: (v: unknown) => `${v}%` }} />
+          <Bar dataKey="pct" fill={C.primary} radius={[8, 8, 0, 0]} maxBarSize={40} label={{ position: "top", fontSize: 12, fill: "var(--foreground)", formatter: (v: unknown) => `${v}%` }} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -145,14 +154,14 @@ export function KpiRadar({ data }: { data: { kpi: string; gudang: number; rata: 
       <ResponsiveContainer>
         <RadarChart data={data} outerRadius="80%">
           <PolarGrid stroke={C.grid} />
-          <PolarAngleAxis dataKey="kpi" tick={{ fontSize: 11, fill: "var(--foreground)" }} />
+          <PolarAngleAxis dataKey="kpi" tick={{ fontSize: 12, fill: "var(--foreground)" }} />
           <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-          <Radar name="Rata-rata jaringan" dataKey="rata" stroke={C.gold} fill={C.gold} fillOpacity={0.12} strokeWidth={2} strokeDasharray="4 3" />
-          <Radar name="Gudang ini" dataKey="gudang" stroke={C.green} fill={C.green} fillOpacity={0.28} strokeWidth={2} dot={{ r: 3, fill: C.green }} />
+          <Radar name="Rata-rata jaringan" dataKey="rata" stroke={C.second} fill={C.second} fillOpacity={0.12} strokeWidth={2} strokeDasharray="4 3" />
+          <Radar name="Gudang ini" dataKey="gudang" stroke={C.primary} fill={C.primary} fillOpacity={0.28} strokeWidth={2} dot={{ r: 3, fill: C.primary }} />
           <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span style={{ color: "var(--foreground)" }}>{v}</span>} />
           <Tooltip
             formatter={(v, name) => [Math.round(Number(v)), name]}
-            contentStyle={{ backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 }}
+            contentStyle={{ backgroundColor: "var(--card)", border: "none", boxShadow: "0 18px 40px rgb(112 144 176 / 0.22)", borderRadius: 12, fontSize: 12 }}
             labelStyle={{ color: "var(--foreground)", fontWeight: 600 }}
             itemStyle={{ color: "var(--foreground)" }}
           />
@@ -163,7 +172,7 @@ export function KpiRadar({ data }: { data: { kpi: string; gudang: number; rata: 
 }
 
 const TIP_STYLE = {
-  contentStyle: { backgroundColor: "var(--card)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 12 },
+  contentStyle: { backgroundColor: "var(--card)", border: "none", boxShadow: "0 18px 40px rgb(112 144 176 / 0.22)", borderRadius: 12, fontSize: 12 },
   labelStyle: { color: "var(--foreground)", fontWeight: 600 },
   itemStyle: { color: "var(--foreground)" },
 };
@@ -191,15 +200,15 @@ const monthShort = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateStrin
 export function SalesTargetChart({ data }: { data: { month: string; bags: number; target: number }[] }) {
   return (
     <div>
-      <LegendRow items={[{ label: "Karung terjual", color: C.green }, { label: "Target", color: "var(--foreground)", dashed: true }]} />
+      <LegendRow items={[{ label: "Karung terjual", color: C.primary }, { label: "Target", color: "var(--foreground)", dashed: true }]} />
       <div className="h-64 w-full">
         <ResponsiveContainer>
-          <ComposedChart data={data} margin={{ top: 8, right: 8, left: -8, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 3" />
+          <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={C.grid} />
             <XAxis dataKey="month" tickFormatter={monthShort} tick={AXIS} tickLine={false} axisLine={false} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(n) => num.format(n)} width={52} />
             <Tooltip cursor={CURSOR} labelFormatter={(m) => new Date(`${m}-01T00:00:00`).toLocaleDateString("id-ID", { month: "long", year: "numeric" })} formatter={(v, n) => [`${num.format(Number(v))} karung`, n === "bags" ? "Terjual" : "Target"]} {...TIP_STYLE} />
-            <Bar dataKey="bags" fill={C.green} radius={[4, 4, 0, 0]} maxBarSize={40} />
+            <Bar dataKey="bags" fill={C.primary} radius={[8, 8, 0, 0]} maxBarSize={36} />
             <Line dataKey="target" type="monotone" stroke="var(--foreground)" strokeWidth={2} strokeDasharray="5 4" dot={{ r: 3, fill: "var(--foreground)" }} />
           </ComposedChart>
         </ResponsiveContainer>
@@ -212,15 +221,15 @@ export function SalesTargetChart({ data }: { data: { month: string; bags: number
 export function StockByProductChart({ data }: { data: { name: string; good: number; damaged: number }[] }) {
   return (
     <div>
-      <LegendRow items={[{ label: "Layak jual", color: C.green }, { label: "Rusak / basah", color: "var(--chart-4)" }]} />
+      <LegendRow items={[{ label: "Layak jual", color: C.primary }, { label: "Rusak / basah", color: "var(--chart-4)" }]} />
       <div className="w-full" style={{ height: Math.max(180, data.length * 44) }}>
         <ResponsiveContainer>
           <BarChart data={data} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }} barCategoryGap={8}>
-            <CartesianGrid horizontal={false} stroke={C.grid} strokeDasharray="3 3" />
+            <CartesianGrid horizontal={false} stroke={C.grid} />
             <XAxis type="number" tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(n) => num.format(n)} />
             <YAxis type="category" dataKey="name" tick={{ ...AXIS, fill: "var(--foreground)" }} tickLine={false} axisLine={false} width={150} />
             <Tooltip cursor={CURSOR} formatter={(v, n) => [`${num.format(Number(v))} karung`, n === "good" ? "Layak jual" : "Rusak / basah"]} {...TIP_STYLE} />
-            <Bar dataKey="good" stackId="s" fill={C.green} stroke={C.gap} strokeWidth={2} />
+            <Bar dataKey="good" stackId="s" fill={C.primary} stroke={C.gap} strokeWidth={2} />
             <Bar dataKey="damaged" stackId="s" fill="var(--chart-4)" stroke={C.gap} strokeWidth={2} radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -238,7 +247,7 @@ export function WarehouseSalesChart({ data }: { data: { name: string; bags: numb
           <XAxis type="number" hide />
           <YAxis type="category" dataKey="name" tick={{ ...AXIS, fill: "var(--foreground)" }} tickLine={false} axisLine={false} width={96} />
           <Tooltip cursor={CURSOR} formatter={(v) => [`${num.format(Number(v))} karung`, "Terjual"]} {...TIP_STYLE} />
-          <Bar dataKey="bags" fill={C.green} radius={[0, 4, 4, 0]} label={{ position: "right", fontSize: 11, fill: "var(--foreground)", formatter: (v: unknown) => num.format(Number(v)) }} />
+          <Bar dataKey="bags" fill={C.primary} radius={8} barSize={14} background={{ fill: C.track, radius: 8 }} label={{ position: "right", fontSize: 12, fill: "var(--foreground)", formatter: (v: unknown) => num.format(Number(v)) }} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -290,16 +299,16 @@ export function SettlementDonut({ data }: { data: { status: keyof typeof SETTLEM
 export function WeeklyMovementChart({ data }: { data: { week: string; masuk: number; keluar: number }[] }) {
   return (
     <div>
-      <LegendRow items={[{ label: "Masuk + retur", color: C.green }, { label: "Keluar / terjual", color: C.gold }]} />
-      <div className="h-56 w-full">
+      <LegendRow items={[{ label: "Masuk + retur", color: C.primary }, { label: "Keluar / terjual", color: C.second }]} />
+      <div className="h-64 w-full">
         <ResponsiveContainer>
-          <BarChart data={data} margin={{ top: 8, right: 4, left: -8, bottom: 0 }} barGap={2}>
-            <CartesianGrid vertical={false} stroke={C.grid} strokeDasharray="3 3" />
+          <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barGap={2}>
+            <CartesianGrid vertical={false} stroke={C.grid} />
             <XAxis dataKey="week" tickFormatter={day} tick={AXIS} tickLine={false} axisLine={false} />
             <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(n) => num.format(n)} width={52} />
             <Tooltip cursor={CURSOR} labelFormatter={(w) => `Minggu mulai ${day(String(w))}`} formatter={(v, n) => [`${num.format(Number(v))} karung`, n === "masuk" ? "Masuk + retur" : "Keluar"]} {...TIP_STYLE} />
-            <Bar dataKey="masuk" fill={C.green} radius={[4, 4, 0, 0]} maxBarSize={18} />
-            <Bar dataKey="keluar" fill={C.gold} radius={[4, 4, 0, 0]} maxBarSize={18} />
+            <Bar dataKey="masuk" fill={C.primary} radius={[4, 4, 0, 0]} maxBarSize={18} />
+            <Bar dataKey="keluar" fill={C.second} radius={[4, 4, 0, 0]} maxBarSize={18} />
           </BarChart>
         </ResponsiveContainer>
       </div>

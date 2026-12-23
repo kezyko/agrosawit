@@ -11,6 +11,9 @@ import { verifyOpname } from "../actions";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { ActionForm, Submit } from "@/components/dashboard/ActionForm";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { ProofDialog } from "@/components/dashboard/ProofDialog";
+import { RowActions } from "@/components/dashboard/RowActions";
+import { deleteOpname, updateOpname } from "@/app/dashboard/manage-actions";
 import { Card, Empty, Kpi, PageHeader, StatusBadge, Table } from "@/components/dashboard/ui";
 import { FilterForm } from "@/components/dashboard/Filters";
 import { DateField, PerPageField, SelectField } from "@/components/dashboard/FilterFields";
@@ -25,6 +28,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
   const sp = await searchParams;
   const warehouseId = selectedWarehouse(user, sp);
   const canVerify = user.role !== "PENGELOLA";
+  const isAdmin = user.role === "SUPER_ADMIN";
   const pg = paging(sp);
   const [{ rows, total, pending }, warehouses] = await Promise.all([
     pagedOpnames(
@@ -73,7 +77,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
         {rows.length === 0 ? (
           <Empty>Tidak ada opname pada filter ini.</Empty>
         ) : (
-          <Table caption="Riwayat opname" head={["Waktu", "Gudang", "Sistem", "Fisik", "Selisih", "Akurasi", "Dihitung", "Catatan", "Status"]}>
+          <Table caption="Riwayat opname" head={["Waktu", "Gudang", "Sistem", "Fisik", "Selisih", "Akurasi", "Dihitung", "Catatan", "Status", ...(isAdmin ? [""] : [])]}>
             {rows.map((o) => {
               const diff = o.physicalBags - o.systemBags;
               return (
@@ -87,7 +91,7 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
                   <td className="whitespace-nowrap">{o.countedBy.name}</td>
                   <td className="min-w-40 text-muted-foreground">
                     {o.note ?? "-"}
-                    {o.photoPath ? <a className="ml-1 font-semibold text-primary hover:underline" href={`/api/berkas/${o.photoPath}`} target="_blank" rel="noreferrer">Foto</a> : null}
+                    {o.photoPath ? <div className="mt-1.5"><ProofDialog file={o.photoPath} title={`Bukti opname ${o.warehouse.name}`} label="Lihat bukti" /></div> : null}
                   </td>
                   <td className="whitespace-nowrap">
                     {o.verifiedAt ? (
@@ -101,6 +105,23 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
                       <StatusBadge status="MENUNGGU_VERIFIKASI" />
                     )}
                   </td>
+                  {isAdmin ? (
+                    <td>
+                      <RowActions
+                        id={o.id}
+                        name={`opname ${o.warehouse.name}`}
+                        edit={{
+                          action: updateOpname,
+                          note: o.verifiedAt ? "Hitungan fisik terkunci karena sudah dipakai menyesuaikan stok." : undefined,
+                          fields: [
+                            ...(o.verifiedAt ? [] : [{ name: "physicalBags", label: "Total karung terhitung", type: "number" as const, value: o.physicalBags, required: true, min: 0 }]),
+                            { name: "note", label: "Catatan", value: o.note, maxLength: 255 },
+                          ],
+                        }}
+                        remove={{ action: deleteOpname, warning: o.verifiedAt ? "Hanya catatan opname yang dihapus. Penyesuaian stoknya tetap ada di Log Mutasi." : "Hasil hitung ini dihapus sebelum diverifikasi." }}
+                      />
+                    </td>
+                  ) : null}
                 </tr>
               );
             })}

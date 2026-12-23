@@ -3,9 +3,12 @@ import {
   Boxes,
   ClipboardCheck,
   LayoutDashboard,
+  PackagePlus,
   Settings,
   Target,
   Trophy,
+  Truck,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +31,13 @@ export const navigation: NavGroup[] = [
     ],
   },
   {
+    label: "PO Pupuk",
+    items: [
+      { title: "Stok PO Pupuk", href: "/dashboard/stok-po", icon: Truck, roles: ["SUPER_ADMIN", "AUDITOR"], keywords: "keluar tujuan penerima kirim pesanan purchase order" },
+      { title: "Tambah Produk PO", href: "/dashboard/produk-po", icon: PackagePlus, roles: ["SUPER_ADMIN"], keywords: "jenis pupuk baru pemasok" },
+    ],
+  },
+  {
     label: "Keuangan",
     items: [
       { title: "Setoran Bagi Hasil", href: "/dashboard/setoran", icon: Wallet, keywords: "bukti transfer termin kas" },
@@ -38,6 +48,7 @@ export const navigation: NavGroup[] = [
     label: "Manajemen",
     items: [
       { title: "Peringkat Gudang", href: "/dashboard/peringkat", icon: Trophy, roles: ["SUPER_ADMIN", "AUDITOR"], keywords: "skor alih kelola evaluasi" },
+      { title: "Pengguna & Hak Akses", href: "/dashboard/pengguna", icon: Users, roles: ["SUPER_ADMIN"], keywords: "akun user role peran login sandi admin" },
       { title: "Pengaturan", href: "/dashboard/pengaturan", icon: Settings, roles: ["SUPER_ADMIN"], keywords: "bobot jenjang skema" },
     ],
   },
@@ -59,7 +70,11 @@ export const ROUTE_LABEL: Record<string, string> = {
   target: "Target & Penalti",
   peringkat: "Peringkat Gudang",
   pengaturan: "Pengaturan",
+  pengguna: "Pengguna & Hak Akses",
   "mutasi-baru": "Catat Mutasi",
+  "stok-po": "Stok PO Pupuk",
+  "produk-po": "Tambah Produk PO",
+  catat: "Catat",
   baru: "Tambah",
   termin: "Tagihan Termin",
   "tutup-bulan": "Tutup Bulan",

@@ -83,7 +83,7 @@ export function MovementForm({ warehouses, products, batches, lockedWarehouseId,
           </div>
         )}
 
-        <div>
+        <div className={type === "MASUK" ? "sm:col-span-2" : undefined}>
           <label htmlFor="mv-bags" className={labelCls}>Jumlah karung</label>
           <input id="mv-bags" name="bags" type="number" inputMode="numeric" min={1} required className={inputCls} />
         </div>
@@ -93,7 +93,8 @@ export function MovementForm({ warehouses, products, batches, lockedWarehouseId,
             <label htmlFor="mv-buyer" className={labelCls}>Pembeli</label>
             <input id="mv-buyer" name="buyer" required className={inputCls} placeholder="Nama toko / koperasi / kebun" />
           </div>
-        ) : (
+        ) : null}
+        {type === "RETUR" ? (
           <div>
             <label htmlFor="mv-cond" className={labelCls}>Kondisi karung</label>
             <select id="mv-cond" name="condition" className={inputCls}>
@@ -102,7 +103,7 @@ export function MovementForm({ warehouses, products, batches, lockedWarehouseId,
               <option value="KURANG_BERAT">Kurang berat</option>
             </select>
           </div>
-        )}
+        ) : null}
 
         {type === "KELUAR" ? (
           <label className="flex min-h-11 items-center gap-3 text-sm font-medium sm:col-span-2">

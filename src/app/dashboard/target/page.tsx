@@ -9,6 +9,8 @@ import { bulan, num, rupiah, rupiahRingkas } from "@/lib/format";
 import { monthKey, previousMonths } from "@/lib/rules";
 import { buttonVariants } from "@/components/admin/ui/button";
 import { PageSkeleton } from "@/components/dashboard/PageSkeleton";
+import { RowActions } from "@/components/dashboard/RowActions";
+import { deletePenalty, deleteTarget, updatePenalty } from "@/app/dashboard/manage-actions";
 import { Card, Empty, PageHeader, Progress, StatusBadge, Table } from "@/components/dashboard/ui";
 import { FilterForm } from "@/components/dashboard/Filters";
 import { PerPageField, SelectField } from "@/components/dashboard/FilterFields";
@@ -136,15 +138,20 @@ async function ProgressTab({ user, sp, central, isAdmin, warehouses, months }: C
                 <p className="mt-4 text-sm text-muted-foreground">Target {bulan(month)} belum ditetapkan.</p>
               )}
               {isAdmin ? (
-                <Link href={`/dashboard/target/baru?gudang=${p.warehouse.id}&bulan=${month}`} className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-4`}>
-                  <Pencil className="h-3.5 w-3.5" aria-hidden /> {p.target ? "Ubah target" : "Tetapkan target"}
-                </Link>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Link href={`/dashboard/target/baru?gudang=${p.warehouse.id}&bulan=${month}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    <Pencil className="h-3.5 w-3.5" aria-hidden /> {p.target ? "Edit" : "Tetapkan target"}
+                  </Link>
+                  {p.target ? (
+                    <RowActions id={p.target.id} name={`target ${p.warehouse.name}`} remove={{ action: deleteTarget, warning: `Target ${bulan(month)} dihapus. Penalti yang sudah dihitung untuk bulan itu tidak berubah.` }} />
+                  ) : null}
+                </div>
               ) : null}
             </Card>
           ))}
         </div>
       )}
-      <div className="rounded-xl border border-border bg-card px-5 pb-4 shadow-card">
+      <div className="rounded-card bg-card px-5 pb-4 sm:px-6">
         <Pagination sp={sp} total={rows.length} page={pg.page} perPage={pg.perPage} unit="gudang" />
       </div>
     </>
@@ -153,7 +160,7 @@ async function ProgressTab({ user, sp, central, isAdmin, warehouses, months }: C
 
 const PENALTY_KEYS = ["gudang", "bulan", "status", "eskalasi"];
 
-async function PenaltyTab({ user, sp, central, warehouses, months }: Ctx) {
+async function PenaltyTab({ user, sp, central, isAdmin, warehouses, months }: Ctx) {
   const pg = paging(sp);
   const month = months.find((m) => m === str(sp, "bulan"));
   const { rows, total, activeAmount } = await pagedPenalties(
@@ -178,7 +185,7 @@ async function PenaltyTab({ user, sp, central, warehouses, months }: Ctx) {
         {rows.length === 0 ? (
           <Empty>Tidak ada penalti pada filter ini.</Empty>
         ) : (
-          <Table caption="Riwayat penalti" head={["Bulan", "Gudang", "Capaian", "Jenjang", "Denda", "Potongan", "Total", "Status", ""]}>
+          <Table caption="Riwayat penalti" head={["Bulan", "Gudang", "Capaian", "Jenjang", "Denda", "Potongan", "Total", "Status", "", ...(isAdmin ? [""] : [])]}>
             {rows.map((p) => (
               <tr key={p.id}>
                 <td className="whitespace-nowrap">{bulan(p.month)}</td>
@@ -194,6 +201,26 @@ async function PenaltyTab({ user, sp, central, warehouses, months }: Ctx) {
                     Detail <ChevronRight className="h-4 w-4" aria-hidden />
                   </Link>
                 </td>
+                {isAdmin ? (
+                  <td>
+                    {p.settlement?.status === "LUNAS" || p.settlement?.status === "MENUNGGU_VERIFIKASI" ? (
+                      <span className="text-xs text-muted-foreground">Terkunci, sudah dibayar</span>
+                    ) : (
+                      <RowActions
+                        id={p.id}
+                        name={`penalti ${p.warehouse.name} ${bulan(p.month)}`}
+                        edit={p.status === "AKTIF" ? {
+                          action: updatePenalty,
+                          fields: [
+                            { name: "fineAmount", label: "Denda (Rp)", type: "number", value: p.fineAmount, required: true, min: 0 },
+                            { name: "shareCutAmount", label: "Potongan bagi hasil (Rp)", type: "number", value: p.shareCutAmount, required: true, min: 0 },
+                          ],
+                        } : undefined}
+                        remove={{ action: deletePenalty, warning: "Nilai tagihannya ikut dikurangi. Penalti akan dihitung lagi bila bulan ini ditutup ulang." }}
+                      />
+                    )}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </Table>

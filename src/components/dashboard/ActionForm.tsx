@@ -21,6 +21,7 @@ export function ActionForm({
   resetOnSuccess = true,
   confirm,
   redirectTo,
+  keepValues = false,
 }: {
   action: Action;
   children: ReactNode;
@@ -28,6 +29,8 @@ export function ActionForm({
   resetOnSuccess?: boolean;
   confirm?: string;
   redirectTo?: string;
+  /** Cegah React mengosongkan isian setelah aksi; untuk form yang isiannya dipegang state. */
+  keepValues?: boolean;
 }) {
   const router = useRouter();
   // Pengalihan dilakukan begitu aksi selesai, bukan di efek: halaman bisa
@@ -51,6 +54,7 @@ export function ActionForm({
       ref={ref}
       action={formAction}
       className={className}
+      onReset={keepValues ? (e) => e.preventDefault() : undefined}
       onSubmit={(e) => {
         if (confirm && !window.confirm(confirm)) e.preventDefault();
       }}

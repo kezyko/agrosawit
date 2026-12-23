@@ -45,9 +45,9 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Buka menu akun"
-        className="flex h-10 items-center gap-2 rounded-xl border border-border/80 bg-background px-1 shadow-card transition-colors hover:border-primary/30 hover:bg-primary/5 sm:px-2.5"
+        className="flex h-10 items-center gap-2 rounded-full bg-card px-1.5 transition-colors hover:text-primary sm:px-2.5"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-[#4E6427] text-2xs font-bold text-white">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full gradient-venus text-2xs font-bold text-white">
           {getInitials(user.name)}
         </span>
         <span className="hidden text-left md:block">
@@ -61,7 +61,7 @@ export function UserMenu() {
       </button>
 
       {open ? (
-        <div role="menu" aria-label="Menu akun" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-border bg-card p-1.5 shadow-dropdown">
+        <div role="menu" aria-label="Menu akun" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-xl border border-transparent bg-card p-1.5 shadow-dropdown">
           <div className="border-b border-border px-2.5 pb-2.5 pt-1.5">
             <p className="truncate text-sm font-semibold">{user.name}</p>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>

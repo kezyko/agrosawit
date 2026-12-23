@@ -1,6 +1,6 @@
 import type { CurrentUser } from "./auth";
 import { dateParam, enumParam, intParam, selectedWarehouse, str, type SearchParams } from "./params";
-import type { MovementFilter, PoFilter, PoProductFilter, SettlementFilter } from "./lists";
+import type { MovementFilter, OpnameFilter, PoFilter, PoProductFilter, SettlementFilter } from "./lists";
 import { tanggal } from "./format";
 import { PO_PRODUCT_NAMES, PO_SOURCES } from "./po";
 
@@ -15,6 +15,17 @@ export function movementFilterFrom(user: CurrentUser, sp: SearchParams): Movemen
     productId: intParam(sp, "produk"),
     condition: enumParam(sp, "kondisi", CONDITIONS),
     q: str(sp, "q"),
+    from: dateParam(sp, "dari"),
+    to: dateParam(sp, "sampai", true),
+  };
+}
+
+/** Filter Stock Opname dari query string; dipakai halaman dan ekspor PDF. */
+export function opnameFilterFrom(user: CurrentUser, sp: SearchParams): OpnameFilter {
+  return {
+    warehouseId: selectedWarehouse(user, sp),
+    status: enumParam(sp, "status", ["menunggu", "terverifikasi"] as const),
+    selisih: str(sp, "selisih") === "ya",
     from: dateParam(sp, "dari"),
     to: dateParam(sp, "sampai", true),
   };

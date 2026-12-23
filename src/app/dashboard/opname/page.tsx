@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { ClipboardCheck, Clock, Plus, Target } from "lucide-react";
+import { ClipboardCheck, Clock, Download, Plus, Target } from "lucide-react";
 import { can } from "@/lib/access";
 import { requirePermission } from "@/lib/auth";
 import { listWarehouses } from "@/lib/data";
 import { pagedOpnames } from "@/lib/lists";
-import { countActive, dateParam, enumParam, paging, selectedWarehouse, str } from "@/lib/params";
+import { countActive, paging, str, withParams } from "@/lib/params";
+import { opnameFilterFrom } from "@/lib/filters";
 import { desimal, num, tanggalJam } from "@/lib/format";
 import { opnameAccuracy } from "@/lib/rules";
 import { verifyOpname } from "../actions";
@@ -27,22 +28,14 @@ const FILTER_KEYS = ["gudang", "status", "selisih", "dari", "sampai"];
 async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
   const user = await requirePermission("opname.lihat");
   const sp = await searchParams;
-  const warehouseId = selectedWarehouse(user, sp);
+  const filter = opnameFilterFrom(user, sp);
+  const warehouseId = filter.warehouseId;
   const central = !user.ownWarehouse;
   const canVerify = can(user, "opname.verifikasi");
   const canEdit = can(user, "opname.ubah");
   const pg = paging(sp);
   const [{ rows, total, pending }, warehouses] = await Promise.all([
-    pagedOpnames(
-      {
-        warehouseId,
-        status: enumParam(sp, "status", ["menunggu", "terverifikasi"] as const),
-        selisih: str(sp, "selisih") === "ya",
-        from: dateParam(sp, "dari"),
-        to: dateParam(sp, "sampai", true),
-      },
-      pg,
-    ),
+    pagedOpnames(filter, pg),
     central ? listWarehouses() : Promise.resolve([]),
   ]);
   const avgAcc = rows.length ? rows.reduce((s, o) => s + opnameAccuracy(o.systemBags, o.physicalBags), 0) / rows.length : 100;
@@ -52,11 +45,18 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
       <PageHeader
         title="Stock opname"
         description="Hitung fisik karung lalu kirim. Selisih baru memengaruhi stok setelah diverifikasi auditor."
-        actions={can(user, "opname.tambah") ? (
-          <Link href="/dashboard/opname/baru" className={buttonVariants()}>
-            <Plus className="h-4 w-4" aria-hidden /> Input opname
-          </Link>
-        ) : null}
+        actions={
+          <>
+            <a href={`/api/ekspor/opname${withParams(sp, { halaman: undefined, tampil: undefined, pesan: undefined })}`} className={buttonVariants({ variant: "outline" })}>
+              <Download className="h-4 w-4" aria-hidden /> Unduh PDF
+            </a>
+            {can(user, "opname.tambah") ? (
+              <Link href="/dashboard/opname/baru" className={buttonVariants()}>
+                <Plus className="h-4 w-4" aria-hidden /> Input opname
+              </Link>
+            ) : null}
+          </>
+        }
       />
       <Flash sp={sp} />
 

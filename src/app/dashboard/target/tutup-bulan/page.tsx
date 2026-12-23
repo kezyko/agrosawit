@@ -24,7 +24,7 @@ async function CloseMonthPage() {
           </>
         }
       >
-        <ActionForm action={closeMonth} redirectTo="/dashboard/target?tab=penalti" confirm="Hitung penalti untuk semua gudang pada bulan ini?" className="space-y-4">
+        <ActionForm action={closeMonth} redirectTo="/dashboard/target?tab=penalti" confirm={{ title: "Hitung penalti bulan ini?", tone: "primary", confirmLabel: "Ya, hitung penalti", message: "Capaian semua gudang pada bulan yang dipilih dibandingkan dengan targetnya. Gudang yang di bawah target mendapat penalti di tagihan setoran berikutnya." }} className="space-y-4">
           <div className="max-w-xs">
             <label htmlFor="c-month" className={labelCls}>Bulan yang ditutup</label>
             <select id="c-month" name="month" className={inputCls}>

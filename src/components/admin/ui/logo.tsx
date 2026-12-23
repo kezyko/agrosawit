@@ -1,4 +1,8 @@
+import { Unbounded } from "next/font/google";
 import { cn } from "@/lib/utils";
+
+// huruf khusus wordmark, hanya dimuat untuk teks AGROSAWIT
+const wordmark = Unbounded({ subsets: ["latin"], weight: ["700"], display: "swap" });
 
 /** Logo AgroSawit dalam gaya LogoMark template. */
 export function LogoMark({ className, showWordmark = true }: { className?: string; showWordmark?: boolean }) {
@@ -13,8 +17,14 @@ export function LogoMark({ className, showWordmark = true }: { className?: strin
       </span>
       {showWordmark ? (
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold leading-none text-primary">AGROSAWIT</p>
-          <p className="mt-1 truncate text-xs font-medium text-muted-foreground">Dashboard Gudang</p>
+          <p aria-label="AGROSAWIT" className={cn(wordmark.className, "truncate text-[17px] leading-none tracking-[-0.01em]")}>
+            <span className="text-heading">AGRO</span>
+            <span className="bg-gradient-to-r from-primary to-[#868CFF] bg-clip-text text-transparent">SAWIT</span>
+          </p>
+          <p className="mt-1.5 flex items-center gap-1.5 truncate text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+            <span className="h-px w-3 bg-primary/60" aria-hidden />
+            Dashboard Gudang
+          </p>
         </div>
       ) : null}
     </div>

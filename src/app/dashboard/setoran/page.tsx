@@ -55,7 +55,7 @@ async function SettlementPage({ searchParams }: PageProps<"/dashboard/setoran">)
             </a>
             {can(user, "setoran.verifikasi") ? (
               <Link href="/dashboard/setoran/termin" className={buttonVariants()}>
-                <Plus className="h-4 w-4" aria-hidden /> Buat tagihan termin
+                <Plus className="h-4 w-4" aria-hidden /> Tagih termin sekarang
               </Link>
             ) : null}
           </>
@@ -208,7 +208,21 @@ async function UnpaidTab({ user, sp, central, warehouses }: Ctx) {
                 <td className="whitespace-nowrap tabular-nums">{rupiah(s.amount)}</td>
                 <td className="text-right">
                   {can(user, "setoran.tambah") ? (
-                    <ActionForm action={markSalePaid} redirectTo="/dashboard/setoran?tab=belum" confirm={`Tandai ${s.invoiceNo} sudah dibayar lunas?`}>
+                    <ActionForm action={markSalePaid} redirectTo="/dashboard/setoran?tab=belum" confirm={{
+                        title: "Tandai sudah lunas?",
+                        tone: "success",
+                        confirmLabel: "Ya, sudah lunas",
+                        message: (
+                          <>
+                            <span className="mt-2 block rounded-lg bg-muted px-3 py-2.5 text-foreground">
+                              <span className="block font-mono text-xs text-muted-foreground">{s.invoiceNo}</span>
+                              <span className="block font-semibold">{s.buyer} · {num(s.totalBags)} karung</span>
+                              <span className="block text-lg font-bold tabular-nums">{rupiah(s.amount)}</span>
+                            </span>
+                            <span className="mt-2 block">Pastikan uangnya sudah diterima. Setelah lunas, bagi hasil untuk pusat mulai dihitung.</span>
+                          </>
+                        ),
+                      }}>
                       <input type="hidden" name="saleId" value={s.id} />
                       <Submit variant="secondary" size="sm">Tandai lunas</Submit>
                     </ActionForm>

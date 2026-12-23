@@ -56,7 +56,7 @@ async function PenaltyPage({ params }: PageProps<"/dashboard/target/penalti/[id]
             ]}
           />
           {canOverride ? (
-            <ActionForm action={overridePenalty} redirectTo="/dashboard/target?tab=penalti" confirm="Batalkan penalti ini? Tindakan dicatat permanen." className="space-y-4 border-t border-border pt-6">
+            <ActionForm action={overridePenalty} redirectTo="/dashboard/target?tab=penalti" confirm={{ title: "Batalkan penalti ini?", tone: "danger", confirmLabel: "Ya, batalkan penalti", message: "Tagihan setoran yang memuat penalti ini ikut dikurangi. Pembatalan dan alasannya dicatat permanen." }} className="space-y-4 border-t border-border pt-6">
               <input type="hidden" name="id" value={p.id} />
               <div>
                 <label htmlFor="reason" className={labelCls}>Alasan pembatalan</label>

@@ -99,7 +99,12 @@ async function OpnamePage({ searchParams }: PageProps<"/dashboard/opname">) {
                     {o.verifiedAt ? (
                       <StatusBadge status="LUNAS" label={`Diverifikasi ${o.verifiedBy?.name ?? ""}`} />
                     ) : canVerify ? (
-                      <ActionForm action={verifyOpname} redirectTo="/dashboard/opname" confirm={diff ? `Stok akan disesuaikan ${diff} karung. Lanjutkan?` : undefined}>
+                      <ActionForm action={verifyOpname} redirectTo="/dashboard/opname" confirm={diff ? {
+                        title: "Verifikasi opname?",
+                        tone: "primary",
+                        confirmLabel: "Ya, verifikasi",
+                        message: <>Stok {o.warehouse.name} di sistem akan disesuaikan <b className="text-foreground">{diff > 0 ? "+" : ""}{num(diff)} karung</b> sesuai hitungan fisik ({num(o.physicalBags)} karung).</>,
+                      } : undefined}>
                         <input type="hidden" name="id" value={o.id} />
                         <Submit variant="secondary" size="sm">Verifikasi</Submit>
                       </ActionForm>

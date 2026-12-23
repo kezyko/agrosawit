@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Pencil, Trash2 } from "lucide-react";
+import { AlertTriangle, Pencil, Trash2 } from "lucide-react";
 import { buttonVariants } from "@/components/admin/ui/button";
 import type { ActionResult } from "@/lib/action-helpers";
 import { ActionForm, Submit } from "./ActionForm";
@@ -57,7 +57,7 @@ export function RowActions({ id, name, edit, remove }: { id: number; name: strin
           <button type="button" onClick={() => editRef.current?.showModal()} aria-label={`Edit ${name}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
           </button>
-          <Modal ref={editRef} title={`Edit ${name}`}>
+          <Modal ref={editRef} flush title="Ubah data" description={name} icon={<Pencil />}>
             <ActionForm action={saveEdit} redirectTo={back} className="space-y-4">
               <input type="hidden" name="id" value={id} />
               {edit.fields.map((f) => {
@@ -80,10 +80,10 @@ export function RowActions({ id, name, edit, remove }: { id: number; name: strin
                   </div>
                 );
               })}
-              {edit.note ? <p className="text-sm text-muted-foreground">{edit.note}</p> : null}
-              <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+              {edit.note ? <p className="rounded-lg bg-muted px-3 py-2.5 text-sm text-muted-foreground">{edit.note}</p> : null}
+              <div className="-mx-5 flex flex-col-reverse gap-2 border-t border-border bg-muted/40 px-5 py-4 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6 [&>*]:w-full sm:[&>*]:w-auto">
+                <button type="button" onClick={() => editRef.current?.close()} className={buttonVariants({ variant: "outline" })}>Batal</button>
                 <Submit>Simpan perubahan</Submit>
-                <button type="button" onClick={() => editRef.current?.close()} className={buttonVariants({ variant: "ghost" })}>Batal</button>
               </div>
             </ActionForm>
           </Modal>
@@ -94,13 +94,16 @@ export function RowActions({ id, name, edit, remove }: { id: number; name: strin
           <button type="button" onClick={() => removeRef.current?.showModal()} aria-label={`Hapus ${name}`} className={buttonVariants({ variant: "outline-destructive", size: "sm" })}>
             <Trash2 className="h-3.5 w-3.5" aria-hidden /> Hapus
           </button>
-          <Modal ref={removeRef} title={`Hapus ${name}?`}>
+          <Modal ref={removeRef} flush title="Hapus data ini?" description={<span className="font-semibold text-foreground">{name}</span>} icon={<Trash2 />} tone="danger">
             <ActionForm action={remove.action} redirectTo={back}>
               <input type="hidden" name="id" value={id} />
-              <p className="text-muted-foreground">{remove.warning} Tindakan ini tidak bisa dibatalkan.</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Submit variant="danger">Ya, hapus</Submit>
-                <button type="button" onClick={() => removeRef.current?.close()} className={buttonVariants({ variant: "ghost" })}>Batal</button>
+              <div className="flex gap-2.5 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-sm">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden />
+                <p>{remove.warning} <span className="font-semibold">Tindakan ini tidak bisa dibatalkan.</span></p>
+              </div>
+              <div className="-mx-5 mt-5 flex flex-col-reverse gap-2 border-t border-border bg-muted/40 px-5 py-4 sm:-mx-6 sm:flex-row sm:justify-end sm:px-6 [&>*]:w-full sm:[&>*]:w-auto">
+                <button type="button" onClick={() => removeRef.current?.close()} className={buttonVariants({ variant: "outline" })}>Batal</button>
+                <Submit variant="destructive"><Trash2 className="h-4 w-4" aria-hidden /> Ya, hapus</Submit>
               </div>
             </ActionForm>
           </Modal>

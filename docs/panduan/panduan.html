@@ -154,7 +154,7 @@
   <table>
     <tr><th style="width:24%">Peran</th><th>Tugas utama</th><th style="width:22%">Gudang yang terlihat</th></tr>
     <tr><td><b>Super Admin</b> (Manajemen Pusat)<br><span class="kode">admin@…</span></td><td>Menetapkan target, mengatur skema setoran, jenjang penalti dan bobot KPI, membatalkan penalti, memutuskan usulan alih kelola.</td><td>Semua gudang</td></tr>
-    <tr><td><b>Auditor / Finance</b><br><span class="kode">auditor@…</span></td><td>Memverifikasi bukti setoran dan stock opname, membuat tagihan termin, menutup bulan, menulis catatan audit, mengajukan usulan alih kelola.</td><td>Semua gudang</td></tr>
+    <tr><td><b>Auditor / Finance</b><br><span class="kode">auditor@…</span></td><td>Memverifikasi bukti setoran dan stock opname, memantau tagihan termin, menutup bulan, menulis catatan audit, mengajukan usulan alih kelola.</td><td>Semua gudang</td></tr>
     <tr><td><b>Pengelola Gudang</b><br><span class="kode">jmb@…</span> dll.</td><td>Mencatat barang masuk, penjualan, retur, mengirim hasil opname, dan mengunggah bukti transfer setoran.</td><td>Hanya gudangnya sendiri</td></tr>
   </table>
   <p>Rincian per tombol untuk ketiganya ada di <b>Lampiran A</b>. Keterangan "Dibuka oleh" di tiap bab juga mengikuti hak akses bawaan ini.</p>
@@ -240,7 +240,7 @@
     <div class="s emas"><b>4. Lunas</b>Pembeli membayar. Bila belum, tandai lunas nanti.<i>Setoran → Penjualan belum lunas</i></div>
   </div>
   <div class="alur">
-    <div class="s biru"><b>5. Tagihan setor</b>Porsi pusat (mis. 30%) jadi kewajiban setor, ditambah penalti yang tertunda.<i>Otomatis / tagihan termin</i></div>
+    <div class="s biru"><b>5. Tagihan setor</b>Porsi pusat (mis. 30%) jadi kewajiban setor, ditambah penalti yang tertunda.<i>Otomatis</i></div>
     <div class="p">→</div>
     <div class="s biru"><b>6. Kirim bukti</b>Pengelola mengunggah foto/PDF bukti transfer.<i>Setoran → Kirim bukti</i></div>
     <div class="p">→</div>
@@ -275,7 +275,7 @@
   <table>
     <tr><th style="width:20%">Waktu</th><th>Pengelola Gudang</th><th>Auditor / Finance</th><th>Manajemen Pusat</th></tr>
     <tr><td>Awal bulan</td><td>Cek target baru di menu Target</td><td>Tutup bulan sebelumnya (hitung penalti)</td><td>Tetapkan target bulan ini</td></tr>
-    <tr><td>Setiap hari</td><td>Catat masuk, penjualan, retur; kirim bukti setor sebelum jatuh tempo</td><td>Verifikasi bukti setor; buat tagihan termin</td><td>Pantau Dashboard dan peringatan</td></tr>
+    <tr><td>Setiap hari</td><td>Catat masuk, penjualan, retur; kirim bukti setor sebelum jatuh tempo</td><td>Verifikasi bukti setor</td><td>Pantau Dashboard dan peringatan</td></tr>
     <tr><td>Berkala</td><td>Kirim stock opname</td><td>Verifikasi opname; catatan audit lapangan</td><td>Tinjau peringkat</td></tr>
     <tr><td>H-7 &amp; H-3</td><td>Kejar kekurangan karung per hari</td><td>Pantau gudang yang diperingatkan</td><td>Tindak lanjut gudang berisiko</td></tr>
     <tr><td>Bila perlu</td><td>-</td><td>Ajukan usulan alih kelola</td><td>Putuskan usulan; batalkan penalti dengan alasan</td></tr>
@@ -476,7 +476,7 @@
   <table>
     <tr><th style="width:22%">Skema</th><th>Kapan tagihan dibuat</th><th style="width:26%">Jatuh tempo</th></tr>
     <tr><td><b>Per transaksi</b></td><td>Otomatis setiap penjualan ditandai lunas.</td><td>2 hari setelah lunas</td></tr>
-    <tr><td><b>Termin</b></td><td>Finance klik "Buat tagihan termin": semua penjualan lunas sejak tagihan terakhir digabung. Jadwal harian, mingguan, atau per capaian omzet (harus mencapai ambang).</td><td>Harian: +1 hari<br>Mingguan / omzet: +3 hari</td></tr>
+    <tr><td><b>Termin</b></td><td>Otomatis sesuai jadwal. Harian: setiap pukul 00.00 untuk penjualan lunas hari sebelumnya. Mingguan: setiap Senin pukul 00.00 untuk Senin–Minggu sebelumnya. Per capaian omzet: begitu omzet yang belum ditagih mencapai ambang.</td><td>Harian: +1 hari dari akhir periode<br>Mingguan / omzet: +3 hari</td></tr>
   </table>
   <div class="kotak rumus">Porsi pusat = omzet lunas × porsi pusat % (mis. 30%)<br>Total setor = porsi pusat + penalti aktif yang belum ditagih</div>
 
@@ -519,11 +519,12 @@
   <figure><img src="img/16-setoran-proyeksi.jpg"><figcaption>Gambar 7.5 Proyeksi kas masuk 30 hari ke depan.</figcaption></figure>
   <p>Hijau = tagihan yang pasti jatuh tempo pada tanggal itu (yang sudah terlambat dihitung hari ini). Emas = perkiraan dari rata-rata omzet harian 30 hari terakhir × porsi pusat.</p>
 
-  <h2>Buat tagihan termin (finance)</h2>
+  <h2>Tagih termin sekarang (finance, opsional)</h2>
+  <p>Tagihan termin dibuat otomatis, jadi langkah ini hanya untuk menagih lebih awal dari jadwal.</p>
   <ol class="langkah">
-    <li>Klik <b>Buat tagihan termin</b> di kanan atas.</li>
-    <li>Pilih gudang skema termin, klik <b>Buat tagihan</b>.</li>
-    <li>Bila belum ada penjualan lunas baru, atau omzet belum mencapai ambang (jadwal per capaian omzet), sistem menolak dengan pesan.</li>
+    <li>Klik <b>Tagih termin sekarang</b> di kanan atas.</li>
+    <li>Pilih gudang skema termin, klik <b>Tagih sekarang</b>. Semua penjualan lunas yang belum ditagih menjadi satu tagihan.</li>
+    <li>Bila tidak ada penjualan lunas yang belum ditagih, atau omzet belum mencapai ambang (jadwal per capaian omzet), sistem menolak dengan pesan.</li>
   </ol>
   <figure class="kecil"><img src="img/17-termin.jpg"><figcaption>Gambar 7.6 Formulir tagihan termin.</figcaption></figure>
 </section>

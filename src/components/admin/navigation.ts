@@ -80,7 +80,7 @@ export const ROUTE_LABEL: Record<string, string> = {
   "produk-po": "Tambah Produk PO",
   catat: "Catat",
   baru: "Tambah",
-  termin: "Tagihan Termin",
+  termin: "Tagih Termin",
   "tutup-bulan": "Tutup Bulan",
   penalti: "Penalti",
   gudang: "Skema Gudang",

@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { done, fail, guard, int, type ActionResult } from "@/lib/action-helpers";
 import { canAccessWarehouse, requirePermission } from "@/lib/auth";
 import { saveUpload } from "@/lib/uploads";
-import { createSettlement, realtimeDueDate, terminDueDate } from "@/lib/settlement";
+import { billTermin, createSettlement, realtimeDueDate } from "@/lib/settlement";
 import { achievementPct, computePenalty, monthKey, monthRange } from "@/lib/rules";
 import { listTiers } from "@/lib/data";
 import { PO_PRODUCT_NAMES, PO_SOURCES, poLabel } from "@/lib/po";
@@ -275,27 +275,10 @@ export async function createTerminSettlement(_prev: ActionState, form: FormData)
     await requirePermission("setoran.verifikasi");
     const warehouseId = int("Gudang").parse(form.get("warehouseId"));
     const wh = await db.warehouse.findUniqueOrThrow({ where: { id: warehouseId } });
-    if (wh.settlementMode !== "TERMIN") return fail("Gudang ini memakai setoran per transaksi");
-    const last = await db.settlement.findFirst({ where: { warehouseId, saleId: null }, orderBy: { periodEnd: "desc" } });
-    const periodStart = last ? new Date(last.periodEnd.getTime() + 1) : new Date(0);
-    const now = new Date();
-    const agg = await db.sale.aggregate({
-      where: { warehouseId, paidAt: { gt: periodStart, lte: now } },
-      _sum: { amount: true },
-      _min: { paidAt: true },
-    });
-    const gross = agg._sum.amount ?? 0;
-    if (gross === 0) return fail("Belum ada penjualan lunas baru sejak tagihan terakhir");
-    if (wh.terminSchedule === "OMZET" && wh.terminThreshold && gross < wh.terminThreshold) {
-      return fail(`Omzet baru ${gross.toLocaleString("id-ID")} belum mencapai ambang termin`);
-    }
-    await db.$transaction((tx) =>
-      createSettlement(tx, {
-        warehouseId, centralSharePct: wh.centralSharePct, gross,
-        periodStart: agg._min.paidAt ?? periodStart, periodEnd: now,
-        dueDate: terminDueDate(now, wh.terminSchedule ?? "MINGGUAN"),
-      }),
-    );
+    const r = await billTermin(warehouseId, { now: true });
+    if (r.reason === "bukan-termin") return fail("Gudang ini memakai setoran per transaksi");
+    if (r.reason === "kosong") return fail("Belum ada penjualan lunas yang belum ditagih");
+    if (r.reason === "di-bawah-ambang") return fail("Omzet yang belum ditagih belum mencapai ambang termin");
     return done(`Tagihan termin ${wh.name} dibuat`, "/dashboard/setoran");
   });
 }

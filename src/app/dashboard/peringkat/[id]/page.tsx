@@ -110,11 +110,16 @@ async function EvaluationPage({ params, searchParams }: PageProps<"/dashboard/pe
               <p className="mt-1 text-sm">{pending.reason}</p>
               <p className="mt-1 text-xs text-muted-foreground">Diajukan {pending.requestedBy.name} · {tanggal(pending.createdAt)}</p>
               {can(user, "peringkat.verifikasi") ? (
-                <ActionForm action={decideDecision} redirectTo={`/dashboard/peringkat/${w.id}`} className="mt-3 flex flex-wrap gap-2" confirm="Keputusan ini akan dicatat permanen. Lanjutkan?">
-                  <input type="hidden" name="id" value={pending.id} />
-                  <Submit name="decision" value="setuju" size="sm">Setujui</Submit>
-                  <Submit name="decision" value="tolak" variant="danger" size="sm">Tolak</Submit>
-                </ActionForm>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <ActionForm action={decideDecision} redirectTo={`/dashboard/peringkat/${w.id}`} confirm={{ title: "Setujui usulan ini?", tone: "success", confirmLabel: "Ya, setujui", message: `${DECISION[pending.decision]} untuk ${w.name}. Keputusan dicatat permanen.` }}>
+                    <input type="hidden" name="id" value={pending.id} />
+                    <Submit name="decision" value="setuju" size="sm">Setujui</Submit>
+                  </ActionForm>
+                  <ActionForm action={decideDecision} redirectTo={`/dashboard/peringkat/${w.id}`} confirm={{ title: "Tolak usulan ini?", tone: "danger", confirmLabel: "Ya, tolak", message: `${DECISION[pending.decision]} untuk ${w.name}. Keputusan dicatat permanen.` }}>
+                    <input type="hidden" name="id" value={pending.id} />
+                    <Submit name="decision" value="tolak" variant="danger" size="sm">Tolak</Submit>
+                  </ActionForm>
+                </div>
               ) : null}
               {can(user, "peringkat.ubah") ? (
                 <div className="mt-3 border-t border-info/20 pt-3">

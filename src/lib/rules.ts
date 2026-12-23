@@ -166,6 +166,19 @@ export function terminDueDate(periodEnd: Date, schedule: "HARIAN" | "MINGGUAN" |
   return due;
 }
 
+/**
+ * Periode tagihan termin terjadwal yang memuat waktu lunas `paidAt`:
+ * HARIAN = satu hari (00.00 sampai 23.59), MINGGUAN = Senin sampai Minggu.
+ * `end` adalah milidetik terakhir periode; tagihannya dibuat setelah `end` lewat.
+ */
+export function terminPeriod(paidAt: Date, schedule: "HARIAN" | "MINGGUAN") {
+  const start = new Date(paidAt.getFullYear(), paidAt.getMonth(), paidAt.getDate());
+  if (schedule === "MINGGUAN") start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const next = new Date(start);
+  next.setDate(next.getDate() + (schedule === "HARIAN" ? 1 : 7));
+  return { start, end: new Date(next.getTime() - 1) };
+}
+
 export function monthKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }

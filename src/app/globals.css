@@ -331,3 +331,67 @@
   .data-table tbody td[data-label=""]::before { content: none; }
   .data-table tbody td[data-label=""]:empty { display: none; }
 }
+
+/* Popup (Modal.tsx): muncul dan menutup dengan halus. Di HP naik dari bawah.
+   transition-behavior: allow-discrete menahan <dialog> tetap tampil sampai animasi tutup selesai. */
+.app-modal {
+  opacity: 0;
+  transform: translateY(16px) scale(0.96);
+  transition:
+    opacity 0.2s ease-out,
+    transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+}
+.app-modal[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .app-modal[open] {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+.app-modal::backdrop {
+  background-color: rgb(2 6 23 / 0);
+  backdrop-filter: blur(0);
+  transition:
+    background-color 0.25s ease-out,
+    backdrop-filter 0.25s ease-out,
+    overlay 0.28s allow-discrete,
+    display 0.28s allow-discrete;
+}
+.app-modal[open]::backdrop {
+  background-color: rgb(2 6 23 / 0.5);
+  backdrop-filter: blur(3px);
+}
+@starting-style {
+  .app-modal[open]::backdrop {
+    background-color: rgb(2 6 23 / 0);
+    backdrop-filter: blur(0);
+  }
+}
+/* isi popup menyusul sedikit setelah kotaknya */
+.app-modal[open] > * {
+  animation: modal-content 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.app-modal[open] > :nth-child(2) { animation-delay: 0.04s; }
+.app-modal[open] > :nth-child(3) { animation-delay: 0.08s; }
+@keyframes modal-content {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (max-width: 639px) {
+  .app-modal { transform: translateY(40px); }
+  .app-modal[open] { transform: none; }
+  @starting-style {
+    .app-modal[open] { transform: translateY(40px); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-modal,
+  .app-modal[open],
+  .app-modal::backdrop { transform: none; transition-duration: 0.01ms; }
+  .app-modal[open] > * { animation: none; }
+}

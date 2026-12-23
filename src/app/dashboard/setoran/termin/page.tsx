@@ -17,12 +17,12 @@ async function TerminPage() {
 
   return (
     <>
-      <PageHeader title="Buat tagihan termin" description="Rekap penjualan lunas sejak tagihan terakhir menjadi satu kewajiban setor." back={{ href: "/dashboard/setoran", label: "Kembali ke daftar setoran" }} />
+      <PageHeader title="Tagih termin sekarang" description="Tagihan termin dibuat otomatis sesuai jadwal. Pakai halaman ini hanya bila perlu menagih lebih awal." back={{ href: "/dashboard/setoran", label: "Kembali ke daftar setoran" }} />
       <FormLayout
         aside={
           <>
-            <Hint title="Siapa yang memakai termin">Gudang dengan skema termin di Pengaturan. Gudang per transaksi mendapat tagihan otomatis setiap penjualan lunas.</Hint>
-            <Hint title="Ambang omzet">Untuk jadwal per capaian omzet, tagihan hanya dibuat bila omzet baru sudah mencapai ambang.</Hint>
+            <Hint title="Jadwal otomatis">Harian: setiap pukul 00.00 untuk penjualan lunas hari sebelumnya. Mingguan: setiap Senin pukul 00.00 untuk Senin–Minggu sebelumnya. Per capaian omzet: begitu omzet yang belum ditagih mencapai ambang.</Hint>
+            <Hint title="Tagih sekarang">Semua penjualan lunas yang belum ditagih langsung menjadi satu tagihan. Jadwal otomatis berikutnya melanjutkan dari sini, jadi tidak ada yang ditagih dua kali.</Hint>
           </>
         }
       >
@@ -48,7 +48,7 @@ async function TerminPage() {
               </div>
             </fieldset>
             <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-              <Submit>Buat tagihan</Submit>
+              <Submit>Tagih sekarang</Submit>
               <Link href="/dashboard/setoran" className={buttonVariants({ variant: "ghost" })}>Batal</Link>
             </div>
           </ActionForm>

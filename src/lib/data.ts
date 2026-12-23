@@ -1,4 +1,5 @@
 import "server-only";
+import { autoTermin } from "./settlement";
 import { db } from "./db";
 import {
   achievementPct,
@@ -204,6 +205,8 @@ export async function overview(warehouseId?: number) {
 
 /** Tandai setoran yang lewat jatuh tempo tanpa bukti sebagai TERLAMBAT. */
 export async function refreshOverdue() {
+  // tagihan termin terjadwal dibuat dulu supaya status terlambatnya ikut dihitung
+  await autoTermin();
   await db.settlement.updateMany({
     where: { status: "BELUM_JATUH_TEMPO", dueDate: { lt: new Date() } },
     data: { status: "TERLAMBAT" },

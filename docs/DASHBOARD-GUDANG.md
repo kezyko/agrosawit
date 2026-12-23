@@ -108,7 +108,7 @@ Izin bawaan; bisa diubah atau ditambah di menu Hak Akses.
 
 **Bagi hasil** per penjualan lunas: porsi pusat = omzet × `centralSharePct`%, sisanya porsi pengelola.
 - *REALTIME*: satu tagihan per penjualan lunas, jatuh tempo H+2.
-- *TERMIN*: Auditor/Pusat menekan **Buat tagihan termin** untuk merekap penjualan lunas sejak tagihan terakhir; jatuh tempo H+1 (harian) atau H+3 (mingguan/omzet). Mode OMZET menolak rekap di bawah ambang.
+- *TERMIN*: tagihan dibuat otomatis (`autoTermin` di `src/lib/settlement.ts`, dipanggil saat halaman memuat data setoran, paling sering sekali per menit, atau lewat `GET /api/cron/termin` dengan `Authorization: Bearer $CRON_SECRET`). HARIAN = satu tagihan per hari kalender yang sudah lewat, MINGGUAN = per Senin–Minggu yang sudah lewat, OMZET = begitu omzet belum ditagih ≥ ambang. Jatuh tempo dihitung dari akhir periode: H+1 (harian) atau H+3 (mingguan/omzet). Tombol **Tagih termin sekarang** menagih semua yang belum ditagih saat itu juga. Penjualan yang sudah punya tagihan per transaksi tidak ikut ditagih.
 - Tagihan yang lewat jatuh tempo tanpa bukti otomatis menjadi **Terlambat**.
 
 **Capaian target** = rata-rata (karung terjual ÷ target karung, omzet ÷ target omzet) × 100. Target omzet 0 berarti hanya karung yang dihitung.
